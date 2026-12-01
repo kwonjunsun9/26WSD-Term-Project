@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import { createApp } from '../src/app.js';
+import { openDb } from '../src/db.js';
+
+const password = 'stage2-test-password';
+
+async function startApp(t, options = {}) {
+  const db = openDb(':memory:');
+  const server = createApp({ db, secureCookie: false, ...options }).listen(0, '127.0.0.1');
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    db.close();
+  });
+  await once(server, 'listening');
+  const baseUrl = `http://127.0.0.1:${server.address().port}/api`;
+
+  async function request(path, { cookie, data, method = data === undefined ? 'GET' : 'POST' } = {}) {
+    const headers = new Headers();
+    if (cookie) headers.set('Cookie', cookie);
+    if (data !== undefined) headers.set('Content-Type', 'application/json');
+    const response = await fetch(`${baseUrl}${path}`, { method, headers, body: JSON.stringify(data) });
+    const setCookie = response.headers.get('set-cookie');
+    return {
+      status: response.status,
+      body: response.status === 204 ? undefined : await response.json(),
+      setCookie,
+      cookie: setCookie?.split(';')[0],
+    };
+  }
+
+  async function register(username, displayName = username) {
+    const result = await request('/auth/register', { data: { username, displayName, password } });
+    assert.equal(result.status, 201);
+    return result;
+  }
+
+  return { db, request, register };
+}
+
+test('회원가입과 로그인은 비밀번호와 세션 원문을 숨기고 로그아웃은 세션을 삭제한다', async (t) => {
+  const { db, request, register } = await startApp(t);
+  const first = await register('tester1', '첫 사용자');
+  const second = await register('tester2');
+  assert.deepEqual(first.body.user, { id: 1, username: 'tester1', displayName: '첫 사용자' });
+  assert.match(first.setCookie, /HttpOnly/);
+  assert.match(first.setCookie, /SameSite=Lax/);
+  assert.match(first.setCookie, /Max-Age=604800/);
+  assert.doesNotMatch(first.setCookie, /; Secure/);
+
+  const [firstRow, secondRow] = db.prepare('SELECT password_salt, password_hash FROM users ORDER BY id').all();
+  assert.match(firstRow.password_salt, /^[a-f\d]{32}$/);
+  assert.match(firstRow.password_hash, /^[a-f\d]{128}$/);
+  assert.notEqual(firstRow.password_salt, secondRow.password_salt);
+  assert.notEqual(firstRow.password_hash, secondRow.password_hash);
+  const rawToken = first.cookie.slice(first.cookie.indexOf('=') + 1);
+  const storedSession = db.prepare('SELECT token_hash, expires_at FROM sessions WHERE user_id = ?').get(first.body.user.id);
+  assert.equal(storedSession.token_hash, createHash('sha256').update(rawToken).digest('hex'));
+  assert.ok(Date.parse(storedSession.expires_at) > Date.now());
+  assert.deepEqual((await request('/me', { cookie: first.cookie })).body, first.body);
+
+  const duplicate = await request('/auth/register', { data: { username: 'TESTER1', password, displayName: '중복' } });
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.body.code, 'USERNAME_TAKEN');
+  const rejected = await request('/auth/login', { data: { username: 'tester1', password: 'wrong-pass' } });
+  assert.equal(rejected.status, 401);
+  assert.equal(rejected.body.code, 'INVALID_CREDENTIALS');
+  assert.equal(rejected.cookie, undefined);
+
+  const login = await request('/auth/login', { cookie: first.cookie, data: { username: 'TESTER1', password } });
+  assert.equal(login.status, 200);
+  assert.deepEqual(login.body, first.body);
+  assert.notEqual(login.cookie, first.cookie);
+  assert.equal((await request('/me', { cookie: first.cookie })).status, 401);
+  assert.equal((await request('/me', { cookie: login.cookie })).status, 200);
+  const logout = await request('/auth/logout', { method: 'POST', cookie: login.cookie });
+  assert.equal(logout.status, 204);
+  assert.match(logout.setCookie, /Expires=Thu, 01 Jan 1970/);
+  assert.equal((await request('/me', { cookie: login.cookie })).status, 401);
+  assert.equal(db.prepare('SELECT count(*) AS count FROM sessions WHERE user_id = ?').get(first.body.user.id).count, 0);
+  assert.equal((await request('/me', { cookie: second.cookie })).status, 200);
+});
+
+test('HTTPS용 세션 쿠키는 Secure를 붙이고 서버에서 만료된 세션을 거절한다', async (t) => {
+  const { db, request, register } = await startApp(t, { secureCookie: true });
+  const { cookie, setCookie } = await register('expired_user');
+  assert.match(setCookie, /; Secure/);
+  db.prepare('UPDATE sessions SET expires_at = ?').run('2000-01-01T00:00:00.000Z');
+  const expired = await request('/me', { cookie });
+  assert.equal(expired.status, 401);
+  assert.equal(expired.body.code, 'AUTH_REQUIRED');
+});
+
+test('팀의 회의는 같은 팀만 볼 수 있고 생성과 초대 코드 조회는 팀장만 할 수 있다', async (t) => {
+  const { db, request, register } = await startApp(t);
+  const [leader, member, outsider] = await Promise.all([
+    register('leader_user'), register('member_user'), register('other_team_user'),
+  ]);
+  const created = await request('/teams', { cookie: leader.cookie, data: { name: '설계팀' } });
+  assert.equal(created.status, 201);
+  const { team } = created.body;
+  assert.equal(team.role, 'LEADER');
+  assert.match(team.inviteCode, /^[A-F\d]{24}$/);
+  assert.deepEqual((await request('/teams', { cookie: leader.cookie })).body.teams, [team]);
+  const teamPath = `/teams/${team.id}`;
+
+  const invalidCode = await request('/teams/join', { cookie: member.cookie, data: { inviteCode: 'wrong-code' } });
+  assert.equal(invalidCode.status, 404);
+  const join = () => request('/teams/join', { cookie: member.cookie, data: { inviteCode: team.inviteCode } });
+  const joined = await Promise.all([join(), join()]);
+  assert.deepEqual(joined.map((result) => result.status).sort(), [201, 409]);
+  const memberTeam = { id: team.id, name: team.name, role: 'MEMBER' };
+  assert.deepEqual(joined.find((result) => result.status === 201).body.team, memberTeam);
+  assert.deepEqual((await request('/teams', { cookie: member.cookie })).body.teams, [memberTeam]);
+  const rejoin = await request('/teams/join', { cookie: leader.cookie, data: { inviteCode: team.inviteCode } });
+  assert.equal(rejoin.status, 409);
+
+  const otherTeam = await request('/teams', { cookie: outsider.cookie, data: { name: '다른 팀' } });
+  assert.equal(otherTeam.status, 201);
+  const otherTeamPath = `/teams/${otherTeam.body.team.id}`;
+
+  const createMeetingPath = `${teamPath}/meetings`;
+  const data = { title: '주간 회의', description: '역할별 접근 확인' };
+  const meetingResult = await request(createMeetingPath, { cookie: leader.cookie, data });
+  assert.equal(meetingResult.status, 201);
+  const { meeting } = meetingResult.body;
+  assert.deepEqual(meeting, {
+    id: meeting.id, teamId: team.id, createdBy: leader.body.user.id, ...data, createdAt: meeting.createdAt,
+  });
+  assert.ok(Number.isFinite(Date.parse(meeting.createdAt)));
+  const meetingSummary = { id: meeting.id, title: meeting.title, createdAt: meeting.createdAt };
+  const meetingPath = `${createMeetingPath}/${meeting.id}`;
+
+  for (const [account, expectedTeam] of [[leader, team], [member, memberTeam]]) {
+    const detail = await request(teamPath, { cookie: account.cookie });
+    assert.equal(detail.status, 200);
+    assert.deepEqual(detail.body, { team: expectedTeam, meetings: [meetingSummary] });
+    const meetingDetail = await request(meetingPath, { cookie: account.cookie });
+    assert.equal(meetingDetail.status, 200);
+    assert.deepEqual(meetingDetail.body, { meeting });
+  }
+
+  for (const path of [teamPath, meetingPath]) {
+    const forbidden = await request(path, { cookie: outsider.cookie });
+    assert.equal(forbidden.status, 403);
+    assert.equal(forbidden.body.code, 'TEAM_FORBIDDEN');
+    assert.equal((await request(path)).status, 401);
+  }
+  assert.equal((await request(`${otherTeamPath}/meetings/${meeting.id}`, { cookie: outsider.cookie })).status, 404);
+  const memberCreate = await request(createMeetingPath, { cookie: member.cookie, data });
+  assert.equal(memberCreate.status, 403);
+  assert.equal(memberCreate.body.code, 'LEADER_REQUIRED');
+  assert.equal((await request(createMeetingPath, { cookie: outsider.cookie, data })).status, 403);
+  assert.equal((await request(createMeetingPath, { data })).status, 401);
+  assert.equal(db.prepare('SELECT count(*) AS count FROM meetings').get().count, 1);
+});

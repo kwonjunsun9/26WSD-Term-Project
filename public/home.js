@@ -1,4 +1,12 @@
 const status = document.querySelector('#connection-status');
+const accountLink = document.querySelector('#account-link');
+
+fetch('/api/me').then((response) => {
+  if (response.ok) {
+    accountLink.href = '/teams';
+    accountLink.textContent = '내 팀';
+  }
+}).catch(() => {});
 
 try {
   const response = await fetch('/api/health');

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>오늘뭐먹지?</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/workspace.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">오늘뭐먹지?</a>
+    <nav id="user-nav" aria-label="계정" hidden>
+      <a href="/teams">내 팀</a>
+      <span id="display-name"></span>
+      <button type="button" id="logout" class="secondary">로그아웃</button>
+    </nav>
+  </header>
+  <main class="workspace">
+    <p id="page-error" class="error" role="alert" hidden></p>
+    <div id="view" aria-busy="true"></div>
+    <noscript>회원·팀·회의 기능을 사용하려면 브라우저에서 JavaScript를 켜주세요.</noscript>
+  </main>
+
+  <template id="login-view">
+    <div class="auth-view">
+      <h1>로그인</h1>
+      <form aria-label="로그인" class="card">
+        <label>아이디 <input name="username" autocomplete="username" required maxlength="32"></label>
+        <label>비밀번호 <input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <p class="error" role="alert" hidden></p>
+        <button type="submit">로그인</button>
+      </form>
+      <p><a href="/register">회원가입</a></p>
+    </div>
+  </template>
+
+  <template id="register-view">
+    <div class="auth-view">
+      <h1>회원가입</h1>
+      <form aria-label="회원가입" class="card">
+        <label>아이디
+          <input name="username" autocomplete="username" required minlength="3" maxlength="32" aria-describedby="username-help">
+          <small id="username-help">영문, 숫자, 점, 밑줄, 하이픈으로 3~32자</small>
+        </label>
+        <label>표시 이름 <input name="displayName" autocomplete="nickname" required maxlength="40"></label>
+        <label>비밀번호
+          <input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128" aria-describedby="password-help">
+          <small id="password-help">8~128자</small>
+        </label>
+        <p class="error" role="alert" hidden></p>
+        <button type="submit">회원가입</button>
+      </form>
+      <p><a href="/login">로그인</a></p>
+    </div>
+  </template>
+
+  <template id="teams-view">
+    <h1>내 팀</h1>
+    <section aria-labelledby="teams-heading">
+      <h2 id="teams-heading">소속 팀</h2>
+      <p id="teams-empty" class="empty" hidden>아직 소속된 팀이 없습니다.</p>
+      <ul id="teams-list" class="item-list" hidden></ul>
+    </section>
+    <div class="team-actions">
+      <section aria-labelledby="create-team-heading">
+        <h2 id="create-team-heading">팀 만들기</h2>
+        <form id="create-team" aria-labelledby="create-team-heading">
+          <label>팀 이름 <input name="name" required maxlength="80"></label>
+          <p class="error" role="alert" hidden></p>
+          <button type="submit">팀 만들기</button>
+        </form>
+      </section>
+      <section aria-labelledby="join-team-heading">
+        <h2 id="join-team-heading">팀 가입</h2>
+        <form id="join-team" aria-labelledby="join-team-heading">
+          <label>초대 코드 <input name="inviteCode" required maxlength="128" autocomplete="off" spellcheck="false"></label>
+          <p class="error" role="alert" hidden></p>
+          <button type="submit">팀 가입</button>
+        </form>
+      </section>
+    </div>
+  </template>
+
+  <template id="team-view">
+    <a class="back-link" href="/teams">← 내 팀</a>
+    <h1 id="team-name"></h1>
+    <p class="role" id="team-role"></p>
+    <section id="invite" aria-labelledby="invite-heading" hidden>
+      <h2 id="invite-heading">초대 코드</h2>
+      <div class="invite-code">
+        <code id="invite-code"></code>
+        <button id="copy-invite" type="button" class="secondary">코드 복사</button>
+      </div>
+      <p id="copy-status" role="status"></p>
+    </section>
+    <section aria-labelledby="meetings-heading">
+      <h2 id="meetings-heading">회의 목록</h2>
+      <p id="meetings-empty" class="empty" hidden>아직 등록된 회의가 없습니다.</p>
+      <ul id="meetings-list" class="item-list" hidden></ul>
+    </section>
+    <section id="create-meeting-section" aria-labelledby="create-meeting-heading" hidden>
+      <h2 id="create-meeting-heading">회의 만들기</h2>
+      <form id="create-meeting" aria-labelledby="create-meeting-heading">
+        <label>회의 제목 <input name="title" required maxlength="100"></label>
+        <label>회의 설명 (선택) <textarea name="description" rows="4" maxlength="2000"></textarea></label>
+        <p class="error" role="alert" hidden></p>
+        <button type="submit">회의 만들기</button>
+      </form>
+    </section>
+  </template>
+
+  <template id="meeting-view">
+    <a class="back-link" id="team-link">← 회의 목록</a>
+    <h1 id="meeting-title"></h1>
+    <p class="date">등록일 <time id="created-at"></time></p>
+    <section id="meeting-description" aria-labelledby="description-heading" hidden>
+      <h2 id="description-heading">회의 설명</h2>
+      <p id="description"></p>
+    </section>
+  </template>
+</body>
+</html>
