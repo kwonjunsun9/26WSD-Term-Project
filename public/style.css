@@ -55,12 +55,6 @@ a {
   outline-offset: 3px;
 }
 
-.home-nav {
-  margin-bottom: 1rem;
-  text-align: right;
-  font-weight: 700;
-}
-
 .site-header {
   display: flex;
   flex-wrap: wrap;
@@ -240,6 +234,11 @@ button:disabled {
 .invite-code code {
   overflow-wrap: anywhere;
   user-select: all;
+}
+
+.invite-link-label {
+  flex: 1 1 18rem;
+  min-width: 0;
 }
 
 #description {

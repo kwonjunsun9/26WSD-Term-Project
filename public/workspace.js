@@ -1,3 +1,6 @@
+import { api } from './api.js';
+import { readInviteCode, withInvite } from './invite.js';
+
 const view = document.querySelector('#view');
 const pageError = document.querySelector('#page-error');
 const dateFormat = new Intl.DateTimeFormat('ko-KR', {
@@ -7,24 +10,6 @@ const dateFormat = new Intl.DateTimeFormat('ko-KR', {
 addEventListener('pageshow', (event) => {
   if (event.persisted) location.reload();
 });
-
-async function api(path, data, method = data === undefined ? 'GET' : 'POST') {
-  const options = { method };
-  if (data !== undefined) {
-    options.headers = { 'Content-Type': 'application/json' };
-    options.body = JSON.stringify(data);
-  }
-  const response = await fetch(`/api${path}`, options);
-  if (response.status === 204) return;
-  const body = await response.json();
-  if (!response.ok) {
-    const error = new Error(body.message);
-    error.code = body.code;
-    error.status = response.status;
-    throw error;
-  }
-  return body;
-}
 
 function showError(element, error) {
   if (error.code === 'AUTH_REQUIRED') {
@@ -81,9 +66,18 @@ function listItems(id, items, render) {
 
 function renderAuth(mode) {
   showView(mode);
-  bindForm(view.querySelector('form'), async (data) => {
+  const form = view.querySelector('form');
+  const inviteCode = readInviteCode(new URLSearchParams(location.search).get('invite'));
+  if (inviteCode) {
+    const switchAuth = view.querySelector('.auth-view > p a');
+    switchAuth.href = withInvite(switchAuth.pathname, inviteCode);
+    const hint = document.createElement('p');
+    hint.textContent = '계속하면 홈에서 초대받은 팀에 참여할 수 있어요.';
+    form.before(hint);
+  }
+  bindForm(form, async (data) => {
     await api(`/auth/${mode}`, data);
-    location.assign('/teams');
+    location.assign(inviteCode ? withInvite('/', inviteCode) : '/teams');
   });
 }
 
@@ -114,15 +108,26 @@ async function renderTeam(teamId) {
   if (team.role === 'LEADER') {
     document.querySelector('#invite').hidden = false;
     document.querySelector('#invite-code').textContent = team.inviteCode;
-    document.querySelector('#copy-invite').addEventListener('click', async () => {
-      const status = document.querySelector('#copy-status');
-      try {
-        await navigator.clipboard.writeText(team.inviteCode);
-        status.textContent = '초대 코드를 복사했습니다.';
-      } catch {
-        status.textContent = '화면에서 초대 코드를 선택해 복사해 주세요.';
-      }
-    });
+    const inviteLink = document.querySelector('#invite-link');
+    inviteLink.value = new URL(withInvite('/', team.inviteCode), location.origin).href;
+    const status = document.querySelector('#copy-status');
+    for (const [buttonId, value, label] of [
+      ['copy-invite', team.inviteCode, '초대 코드'],
+      ['copy-invite-link', inviteLink.value, '초대 링크'],
+    ]) {
+      document.getElementById(buttonId).addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          status.textContent = `${label}를 복사했습니다.`;
+        } catch {
+          if (buttonId === 'copy-invite-link') {
+            inviteLink.focus();
+            inviteLink.select();
+          }
+          status.textContent = `화면에서 ${label}를 선택해 복사해 주세요.`;
+        }
+      });
+    }
     document.querySelector('#create-meeting-section').hidden = false;
     bindForm(document.querySelector('#create-meeting'), async (data) => {
       const { meeting } = await api(`${teamPath}/meetings`, data);
@@ -325,7 +330,7 @@ async function init() {
 try {
   await init();
   const heading = view.querySelector('h1');
-  if (heading) document.title = `${heading.textContent} | 오늘뭐먹지?`;
+  if (heading) document.title = `${heading.textContent} | DO Eat !`;
 } catch (error) {
   showError(pageError, error);
 } finally {

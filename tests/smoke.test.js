@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createApp } from '../src/app.js';
 import { openDb } from '../src/db.js';
+import { readInviteCode, withInvite } from '../public/invite.js';
 
 test('홈과 상태 API가 같은 서버에서 응답한다', async (t) => {
   const db = openDb(':memory:');
@@ -19,11 +20,16 @@ test('홈과 상태 API가 같은 서버에서 응답한다', async (t) => {
 
   const home = await fetch(baseUrl);
   assert.equal(home.status, 200);
-  assert.match(await home.text(), /<h1>오늘뭐먹지\?<\/h1>/);
+  const markup = await home.text();
+  assert.match(markup, /<a class="hero-title-link" href="\/">DO Eat<span>\?<\/span><\/a>/);
+  assert.match(markup, /id="invite-form"/);
+  assert.match(markup, /id="roulette-dialog"/);
 
-  const script = await fetch(`${baseUrl}/home.js`);
-  assert.equal(script.status, 200);
-  assert.match(await script.text(), /fetch\('\/api\/health'\)/);
+  for (const path of ['/home.css', '/home.js', '/fonts/KakaoBigSans-Regular.woff2']) {
+    const asset = await fetch(`${baseUrl}${path}`);
+    assert.equal(asset.status, 200, path);
+    assert.ok((await asset.arrayBuffer()).byteLength > 0, path);
+  }
 
   const health = await fetch(`${baseUrl}/api/health`);
   assert.equal(health.status, 200);
@@ -32,6 +38,17 @@ test('홈과 상태 API가 같은 서버에서 응답한다', async (t) => {
   const missing = await fetch(`${baseUrl}/api/missing`);
   assert.equal(missing.status, 404);
   assert.equal((await missing.json()).code, 'NOT_FOUND');
+});
+
+test('홈에서 초대 코드와 링크를 읽고 로그인 경로에 코드를 보존한다', () => {
+  const code = '0123456789ABCDEF01234567';
+  const link = new URL(withInvite('/', code), 'https://example.test');
+  assert.equal(readInviteCode(`  ${code.toLowerCase()}  `), code);
+  assert.equal(readInviteCode(link.href), code);
+  assert.equal(withInvite('/login', code), `/login?invite=${code}`);
+  assert.equal(withInvite('/login', null), '/login');
+  assert.equal(readInviteCode('https://example.test/?invite=invalid'), null);
+  assert.equal(readInviteCode(`file:///index.html?invite=${code}`), null);
 });
 
 test('파일 DB를 다시 열어도 데이터와 외래 키 제약이 유지된다', (t) => {

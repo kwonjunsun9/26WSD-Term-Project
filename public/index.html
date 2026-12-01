@@ -2,23 +2,99 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>오늘뭐먹지?</title>
-  <link rel="stylesheet" href="/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DO Eat?</title>
+  <link rel="stylesheet" href="/home.css">
   <script type="module" src="/home.js"></script>
 </head>
 <body>
-  <main>
-    <nav class="home-nav" aria-label="계정">
-      <a id="account-link" href="/login">로그인</a>
-    </nav>
-    <h1>오늘뭐먹지?</h1>
-    <p>팀 회의 시간을 정하고, 식사·커피 메뉴를 고르고, 회의록을 남기는 곳.</p>
-    <section aria-labelledby="connection-heading">
-      <h2 id="connection-heading">서비스 연결</h2>
-      <p id="connection-status" role="status">서버와 데이터베이스를 확인하는 중입니다.</p>
-      <noscript>상태를 보려면 브라우저에서 JavaScript를 켜주세요.</noscript>
-    </section>
+  <header class="masthead">
+    <div class="head-content shell">
+      <nav class="primary-nav" aria-label="주 메뉴">
+        <button class="nav-item" type="button" data-dialog="roulette" aria-haspopup="dialog">
+          <span class="tab-icon tab-wheel" aria-hidden="true"></span>뭐 먹지?
+        </button>
+        <button class="nav-item" type="button" data-team-trigger aria-controls="team-notice" aria-expanded="false">
+          <span class="tab-icon tab-team" aria-hidden="true"><i></i><i></i></span>팀 구성
+        </button>
+        <button class="nav-item" type="button" data-dialog="meetings" aria-haspopup="dialog">
+          <span class="tab-icon tab-meetings" aria-hidden="true"></span>회의
+        </button>
+      </nav>
+      <div class="utilities">
+        <a id="account-link" class="account login utility utility-link" href="/login" aria-label="로그인">
+          <span class="account-icon" aria-hidden="true"></span><span class="account-text">로그인</span>
+        </a>
+        <button id="theme" class="theme utility" type="button" aria-label="다크 모드" aria-pressed="false"><span class="theme-icon" aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+  <main class="hero shell">
+    <div class="hero-intro">
+      <p class="hero-lead">뭐 먹을지 고민될 때</p>
+      <h1 lang="en"><a class="hero-title-link" href="/">DO Eat<span>?</span></a></h1>
+      <p class="hero-signoff" lang="en">Do it!</p>
+    </div>
+    <div class="hero-controls">
+      <noscript>룰렛과 초대 기능을 사용하려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
+      <form id="invite-form" class="invite-form">
+        <label for="invite" class="invite-label">팀 초대 코드 또는 링크</label>
+        <div class="invite-field">
+          <div class="invite-text">
+            <input id="invite" name="invite" placeholder="초대 코드 또는 링크" maxlength="512" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-describedby="join-status" required>
+            <button id="clear-invite" class="clear-invite" type="button" aria-label="초대 입력 지우기" hidden><span aria-hidden="true">×</span></button>
+          </div>
+          <button type="submit" class="join-button">참여하기</button>
+        </div>
+        <p id="join-status" class="join-status" role="status"></p>
+      </form>
+      <div class="actions">
+        <button class="action primary" type="button" data-dialog="roulette">뭐 먹지?</button>
+        <button class="action" type="button" data-team-trigger aria-controls="team-notice" aria-expanded="false">팀 구성하기</button>
+      </div>
+      <section id="team-notice" class="team-notice" aria-labelledby="team-notice-text" tabindex="-1" hidden>
+        <p id="team-notice-text">팀을 구성하려면 로그인이 필요합니다</p>
+        <a class="utility login utility-link" href="/login">로그인</a>
+      </section>
+    </div>
   </main>
+  <dialog id="roulette-dialog" aria-labelledby="roulette-title">
+    <h2 id="roulette-title">뭐 먹지?</h2>
+    <figure class="roulette">
+      <div class="dial" aria-hidden="true">
+        <div class="ticks"></div>
+        <div class="rim"></div>
+        <div class="disk">
+          <span class="dish" style="--angle:0deg">비빔밥</span>
+          <span class="dish" style="--angle:60deg">돈가스</span>
+          <span class="dish" style="--angle:120deg">쌀국수</span>
+          <span class="dish" style="--angle:180deg">파스타</span>
+          <span class="dish" style="--angle:240deg">초밥</span>
+          <span class="dish" style="--angle:300deg">김치찌개</span>
+        </div>
+        <div class="hub">↻</div>
+        <div class="pointer"></div>
+      </div>
+      <figcaption id="result" class="result" aria-live="polite"></figcaption>
+    </figure>
+    <div class="dialog-actions">
+      <button id="spin" class="action primary" type="button">룰렛 돌리기</button>
+      <form method="dialog"><button class="utility login">닫기</button></form>
+    </div>
+  </dialog>
+  <dialog id="meetings-dialog" aria-labelledby="meetings-title">
+    <h2 id="meetings-title">회의</h2>
+    <div id="meetings-team-field" class="meetings-team" hidden>
+      <label for="meetings-team">팀 선택</label>
+      <select id="meetings-team"></select>
+    </div>
+    <p id="meetings-status" role="status"></p>
+    <ul id="home-meetings-list" class="home-meetings-list" hidden></ul>
+    <div class="dialog-actions">
+      <a id="meetings-login" class="utility login utility-link" href="/login" hidden>로그인</a>
+      <a id="meetings-teams" class="utility login utility-link" href="/teams" hidden>내 팀</a>
+      <form method="dialog"><button class="utility login">닫기</button></form>
+    </div>
+  </dialog>
 </body>
 </html>

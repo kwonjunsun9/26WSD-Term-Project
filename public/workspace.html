@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>오늘뭐먹지?</title>
+  <title>DO Eat !</title>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/workspace.js"></script>
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="/">오늘뭐먹지?</a>
+    <a class="brand" href="/">DO Eat !</a>
     <nav id="user-nav" aria-label="계정" hidden>
       <a href="/teams">내 팀</a>
       <span id="display-name"></span>
@@ -91,6 +91,10 @@
       <div class="invite-code">
         <code id="invite-code"></code>
         <button id="copy-invite" type="button" class="secondary">코드 복사</button>
+      </div>
+      <div class="invite-code">
+        <label class="invite-link-label">초대 링크 <input id="invite-link" readonly></label>
+        <button id="copy-invite-link" type="button" class="secondary">링크 복사</button>
       </div>
       <p id="copy-status" role="status"></p>
     </section>
