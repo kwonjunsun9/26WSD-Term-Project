@@ -2,20 +2,15 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DO Eat !</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DO Eat</title>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/home.css">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/workspace.js"></script>
 </head>
-<body>
-  <header class="site-header">
-    <a class="brand" href="/">DO Eat !</a>
-    <nav id="user-nav" aria-label="계정" hidden>
-      <a href="/teams">내 팀</a>
-      <span id="display-name"></span>
-      <button type="button" id="logout" class="secondary">로그아웃</button>
-    </nav>
-  </header>
+<body class="workspace-page">
+<!-- site-header -->
   <main class="workspace">
     <p id="page-error" class="error" role="alert" hidden></p>
     <div id="view" aria-busy="true"></div>
@@ -23,15 +18,19 @@
   </main>
 
   <template id="login-view">
-    <div class="auth-view">
-      <h1>로그인</h1>
+    <div class="auth-view login-view">
+      <h1 lang="en" data-page-title="로그인">DO Eat</h1>
       <form aria-label="로그인" class="card">
-        <label>아이디 <input name="username" autocomplete="username" required maxlength="32"></label>
-        <label>비밀번호 <input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <label>아이디
+          <input name="username" placeholder="아이디를 입력해 주세요" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="32">
+        </label>
+        <label>비밀번호
+          <input name="password" type="password" placeholder="비밀번호를 입력해 주세요" autocomplete="current-password" required maxlength="128">
+        </label>
         <p class="error" role="alert" hidden></p>
         <button type="submit">로그인</button>
+        <p class="auth-switch"><a href="/register">회원가입</a></p>
       </form>
-      <p><a href="/register">회원가입</a></p>
     </div>
   </template>
 
@@ -51,7 +50,7 @@
         <p class="error" role="alert" hidden></p>
         <button type="submit">회원가입</button>
       </form>
-      <p><a href="/login">로그인</a></p>
+      <p class="auth-switch"><a href="/login">로그인</a></p>
     </div>
   </template>
 
@@ -176,5 +175,6 @@
       </form>
     </li>
   </template>
+<!-- site-dialogs -->
 </body>
 </html>

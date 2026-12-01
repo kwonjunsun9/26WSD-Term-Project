@@ -8,7 +8,7 @@ import { createApp } from '../src/app.js';
 import { openDb } from '../src/db.js';
 import { readInviteCode, withInvite } from '../public/invite.js';
 
-test('홈과 상태 API가 같은 서버에서 응답한다', async (t) => {
+test('화면마다 공통 상단바가 표시되고 상태 API가 같은 서버에서 응답한다', async (t) => {
   const db = openDb(':memory:');
   const server = createApp({ db }).listen(0, '127.0.0.1');
   t.after(async () => {
@@ -21,11 +21,25 @@ test('홈과 상태 API가 같은 서버에서 응답한다', async (t) => {
   const home = await fetch(baseUrl);
   assert.equal(home.status, 200);
   const markup = await home.text();
+  assert.match(markup, /<title>DO Eat<\/title>/);
+  assert.match(markup, /<a class="header-wordmark" href="\/" lang="en">DO Eat<\/a>/);
+  assert.match(markup, /data-dialog="about"[^>]*>자세히<\/button>/);
+  assert.match(markup, /<dialog id="about-dialog"/);
   assert.match(markup, /<a class="hero-title-link" href="\/">DO Eat<span>\?<\/span><\/a>/);
   assert.match(markup, /id="invite-form"/);
   assert.match(markup, /id="roulette-dialog"/);
 
-  for (const path of ['/home.css', '/home.js', '/fonts/KakaoBigSans-Regular.woff2']) {
+  const header = markup.match(/<header class="masthead">[\s\S]*?<\/header>/)[0];
+  for (const path of ['/login', '/register', '/teams', '/teams/1', '/teams/1/meetings/1']) {
+    const response = await fetch(baseUrl + path);
+    assert.equal(response.status, 200, path);
+    const page = await response.text();
+    assert.ok(page.includes(header), path);
+    assert.match(page, /id="meetings-dialog"/);
+    assert.match(page, /id="roulette-dialog"/);
+  }
+
+  for (const path of ['/home.css', '/home.js', '/site.js', '/theme.js', '/fonts/KakaoBigSans-Regular.woff2']) {
     const asset = await fetch(`${baseUrl}${path}`);
     assert.equal(asset.status, 200, path);
     assert.ok((await asset.arrayBuffer()).byteLength > 0, path);

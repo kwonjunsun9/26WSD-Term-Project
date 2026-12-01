@@ -1,14 +1,11 @@
 import { api } from './api.js';
-import { readInviteCode, withInvite } from './invite.js';
+import { withInvite } from './invite.js';
+import { incomingInvite, session } from './site.js';
 
 const view = document.querySelector('#view');
 const pageError = document.querySelector('#page-error');
 const dateFormat = new Intl.DateTimeFormat('ko-KR', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul',
-});
-
-addEventListener('pageshow', (event) => {
-  if (event.persisted) location.reload();
 });
 
 function showError(element, error) {
@@ -67,17 +64,16 @@ function listItems(id, items, render) {
 function renderAuth(mode) {
   showView(mode);
   const form = view.querySelector('form');
-  const inviteCode = readInviteCode(new URLSearchParams(location.search).get('invite'));
-  if (inviteCode) {
-    const switchAuth = view.querySelector('.auth-view > p a');
-    switchAuth.href = withInvite(switchAuth.pathname, inviteCode);
+  if (incomingInvite) {
+    const switchAuth = view.querySelector('.auth-switch a');
+    switchAuth.href = withInvite(switchAuth.pathname, incomingInvite);
     const hint = document.createElement('p');
     hint.textContent = '계속하면 홈에서 초대받은 팀에 참여할 수 있어요.';
     form.before(hint);
   }
   bindForm(form, async (data) => {
     await api(`/auth/${mode}`, data);
-    location.assign(inviteCode ? withInvite('/', inviteCode) : '/teams');
+    location.assign(incomingInvite ? withInvite('/', incomingInvite) : '/teams');
   });
 }
 
@@ -307,20 +303,7 @@ async function init() {
     return;
   }
 
-  const { user } = await api('/me');
-  document.querySelector('#display-name').textContent = user.displayName;
-  document.querySelector('#user-nav').hidden = false;
-  const logout = document.querySelector('#logout');
-  logout.addEventListener('click', async () => {
-    logout.disabled = true;
-    try {
-      await api('/auth/logout', {});
-      location.assign('/');
-    } catch (error) {
-      showError(pageError, error);
-      logout.disabled = false;
-    }
-  });
+  const { user } = await session;
 
   if (meetingId) await renderMeeting(teamId, meetingId, user.id);
   else if (teamId) await renderTeam(teamId);
@@ -330,7 +313,7 @@ async function init() {
 try {
   await init();
   const heading = view.querySelector('h1');
-  if (heading) document.title = `${heading.textContent} | DO Eat !`;
+  if (heading) document.title = `${heading.dataset.pageTitle ?? heading.textContent} | DO Eat`;
 } catch (error) {
   showError(pageError, error);
 } finally {

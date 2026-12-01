@@ -1,0 +1,53 @@
+  <dialog id="roulette-dialog" aria-labelledby="roulette-title">
+    <h2 id="roulette-title">뭐 먹지?</h2>
+    <figure class="roulette">
+      <div class="dial" aria-hidden="true">
+        <div class="ticks"></div>
+        <div class="rim"></div>
+        <div class="disk">
+          <span class="dish" style="--angle:0deg">비빔밥</span>
+          <span class="dish" style="--angle:60deg">돈가스</span>
+          <span class="dish" style="--angle:120deg">쌀국수</span>
+          <span class="dish" style="--angle:180deg">파스타</span>
+          <span class="dish" style="--angle:240deg">초밥</span>
+          <span class="dish" style="--angle:300deg">김치찌개</span>
+        </div>
+        <div class="hub">↻</div>
+        <div class="pointer"></div>
+      </div>
+      <figcaption id="result" class="result" aria-live="polite"></figcaption>
+    </figure>
+    <div class="dialog-actions">
+      <button id="spin" class="action primary" type="button">룰렛 돌리기</button>
+      <form method="dialog"><button class="utility login">닫기</button></form>
+    </div>
+  </dialog>
+  <dialog id="meetings-dialog" aria-labelledby="meetings-title">
+    <h2 id="meetings-title">회의</h2>
+    <div id="meetings-team-field" class="meetings-team" hidden>
+      <label for="meetings-team">팀 선택</label>
+      <select id="meetings-team"></select>
+    </div>
+    <p id="meetings-status" role="status"></p>
+    <ul id="home-meetings-list" class="home-meetings-list" hidden></ul>
+    <div class="dialog-actions">
+      <a id="meetings-login" class="utility login utility-link" href="/login" hidden>로그인</a>
+      <a id="meetings-teams" class="utility login utility-link" href="/teams" hidden>내 팀</a>
+      <form method="dialog"><button class="utility login">닫기</button></form>
+    </div>
+  </dialog>
+  <dialog id="about-dialog" aria-labelledby="about-title" aria-describedby="about-description">
+    <h2 id="about-title">자세히</h2>
+    <p id="about-description">혼자라면 룰렛으로 메뉴를 추천받고, 팀에서는 후보를 모아 회의 식사 메뉴를 정할 수 있어요.</p>
+    <div class="dialog-actions">
+      <form method="dialog"><button class="utility login">닫기</button></form>
+    </div>
+  </dialog>
+  <dialog id="team-login-dialog" aria-labelledby="team-login-title">
+    <h2 id="team-login-title">팀 구성</h2>
+    <p>팀을 구성하려면 로그인이 필요합니다</p>
+    <div class="dialog-actions">
+      <a id="team-login" class="utility login utility-link" href="/login">로그인</a>
+      <form method="dialog"><button class="utility login">닫기</button></form>
+    </div>
+  </dialog>

@@ -1,14 +1,25 @@
 import express from 'express';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createAuth } from './auth.js';
 import { ApiError, sendApiError } from './http.js';
 import { createTeamsRouter } from './teams.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
+const siteHeader = readFileSync(new URL('./views/header.html', import.meta.url), 'utf8').trimEnd();
+const siteDialogs = readFileSync(new URL('./views/dialogs.html', import.meta.url), 'utf8').trimEnd();
+
+function readPage(file) {
+  return readFileSync(new URL(file, import.meta.url), 'utf8')
+    .replace('<!-- site-header -->', () => siteHeader)
+    .replace('<!-- site-dialogs -->', () => siteDialogs);
+}
 
 export function createApp({ db, secureCookie = process.env.SESSION_COOKIE_SECURE === 'true' }) {
   const app = express();
   app.disable('x-powered-by');
+  const homePage = readPage('../public/index.html');
+  const workspacePage = readPage('../public/workspace.html');
 
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -40,9 +51,10 @@ export function createApp({ db, secureCookie = process.env.SESSION_COOKIE_SECURE
   });
   app.use('/api', sendApiError);
 
-  app.get(['/login', '/register', '/teams', '/teams/:teamId', '/teams/:teamId/meetings/:meetingId'], (_req, res) => {
+  app.get(['/', '/index.html'], (_req, res) => res.send(homePage));
+  app.get(['/workspace.html', '/login', '/register', '/teams', '/teams/:teamId', '/teams/:teamId/meetings/:meetingId'], (_req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.sendFile('workspace.html', { root: publicDir });
+    res.send(workspacePage);
   });
   app.use(express.static(publicDir));
 

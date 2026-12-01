@@ -1,113 +1,58 @@
-:root {
-  font-family: system-ui, sans-serif;
-  color: #242924;
-  background: #f7f5eb;
+.workspace {
+  --link-color: #244835;
+  width: min(100%, 52rem);
+  margin: clamp(2rem, 7vw, 4.5rem) auto 4rem;
+  padding: 0 1.5rem;
   line-height: 1.65;
 }
 
-body {
-  margin: 0;
-}
-
-main {
-  max-width: 38rem;
-  margin: clamp(3rem, 12vw, 8rem) auto;
-  padding: 0 1.5rem;
-}
-
-h1 {
-  margin: 0;
-  color: #244835;
-  font-size: clamp(2.5rem, 8vw, 5rem);
-  line-height: 1.15;
-  letter-spacing: -0.045em;
-}
-
-section {
-  margin-top: 2.5rem;
-  padding: 1.25rem 1.5rem;
-  border: 1px solid #d4dacf;
-  border-radius: 0.75rem;
-  background: #fffef9;
-}
-
-h2,
-section p {
-  margin: 0;
-}
-
-h2 {
-  font-size: 1rem;
-  color: #244835;
-}
-
-[hidden] {
-  display: none !important;
-}
-
-a {
-  color: #244835;
-  text-underline-offset: 0.2em;
-}
-
-:focus-visible {
-  outline: 3px solid #526f53;
-  outline-offset: 3px;
-}
-
-.site-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-  padding: 1rem max(1.5rem, calc((100% - 52rem) / 2));
-  border-bottom: 1px solid #d4dacf;
-  background: #fffef9;
-}
-
-.site-header nav {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-}
-
-.brand {
-  font-size: 1.25rem;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.workspace {
-  max-width: 52rem;
-  margin: clamp(2rem, 7vw, 4.5rem) auto 4rem;
+:root[data-dark] .workspace {
+  --link-color: var(--home-accent);
 }
 
 .workspace h1 {
+  margin: 0;
+  color: var(--ink);
   font-size: clamp(2rem, 6vw, 3.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  text-align: left;
+  white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.workspace section,
+.workspace .card {
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.workspace h2,
+.workspace section p {
+  margin: 0;
 }
 
 .workspace h2 {
   font-size: 1.15rem;
+  color: var(--ink);
 }
 
-.workspace section,
-.card {
-  margin-top: 1.5rem;
+.workspace a {
+  color: var(--link-color);
+  text-underline-offset: 0.2em;
+}
+
+.workspace :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .auth-view {
   max-width: 25rem;
   margin-inline: auto;
-}
-
-.card {
-  padding: 1.25rem 1.5rem;
-  border: 1px solid #d4dacf;
-  border-radius: 0.75rem;
-  background: #fffef9;
 }
 
 .workspace form {
@@ -120,66 +65,140 @@ a {
   margin-top: 0.75rem;
 }
 
-label {
+.workspace label {
   display: grid;
   gap: 0.25rem;
   font-weight: 600;
 }
 
-small,
+.workspace small,
 .empty,
 .date,
 .item-list span {
-  color: #505b50;
+  color: var(--muted);
   font-weight: 400;
 }
 
-input,
-textarea,
-button {
-  box-sizing: border-box;
+.workspace textarea {
   font: inherit;
 }
 
-input,
-textarea {
+.workspace input,
+.workspace textarea {
   width: 100%;
   min-width: 0;
   padding: 0.55rem 0.75rem;
-  border: 1px solid #aeb9ad;
+  border: 1px solid var(--line-strong);
   border-radius: 0.5rem;
-  background: #fff;
+  background: var(--bg);
   color: inherit;
 }
 
-textarea {
+.workspace textarea {
   resize: vertical;
 }
 
-button {
+.workspace button {
   justify-self: start;
   padding: 0.45rem 0.85rem;
-  border: 1px solid #244835;
+  border: 1px solid transparent;
   border-radius: 0.5rem;
-  background: #244835;
-  color: #fff;
+  background: var(--join-bg);
+  color: var(--join-ink);
   font-weight: 700;
   cursor: pointer;
 }
 
-button.secondary {
-  background: #fffef9;
-  color: #244835;
+.workspace button.secondary {
+  background: var(--button-subtle);
+  color: var(--ink);
 }
 
-button:disabled {
+.workspace button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 
-.error {
+.workspace .error {
   margin: 0;
-  color: #902923;
+  color: var(--error);
+}
+
+.workspace:has(.login-view) {
+  margin-block: clamp(36px, 6vw, 64px);
+  padding-inline: 18px;
+}
+
+.login-view {
+  max-width: 410px;
+}
+
+.login-view h1 {
+  font-size: clamp(38px, 6vw, 54px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.075em;
+  text-align: center;
+}
+
+.login-view > p {
+  margin: 16px 0 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.workspace .login-view .card {
+  gap: 17px;
+  margin-top: 26px;
+  padding: clamp(22px, 4vw, 34px);
+  border-radius: 22px;
+  box-shadow: 0 9px 28px light-dark(#2026310d, #171b2438);
+  font-size: 14px;
+}
+
+.login-view label {
+  gap: 7px;
+  font-weight: 700;
+}
+
+.login-view input {
+  min-height: 49px;
+  padding: 0 13px;
+  border-radius: 11px;
+  background: light-dark(#fafbfc, var(--bg));
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.login-view input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.login-view input:focus {
+  border-color: var(--input-focus-border);
+  outline: 2px solid var(--input-focus-border);
+  outline-offset: 1px;
+}
+
+.login-view button[type="submit"] {
+  justify-self: stretch;
+  min-height: 49px;
+  margin-top: 7px;
+  border-radius: 11px;
+  background: var(--home-accent);
+  color: var(--home-accent-ink);
+  font-size: 16px;
+}
+
+.login-view button[type="submit"]:hover:not(:disabled) {
+  background: var(--home-accent-hover);
+}
+
+.login-view .auth-switch {
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
 }
 
 .team-actions {
@@ -200,7 +219,7 @@ button:disabled {
   justify-content: space-between;
   gap: 0.25rem 1rem;
   padding: 0.65rem 0;
-  border-bottom: 1px solid #d4dacf;
+  border-bottom: 1px solid var(--line);
 }
 
 .item-list li:last-child {
@@ -208,7 +227,6 @@ button:disabled {
 }
 
 .item-list a,
-#display-name,
 #description {
   overflow-wrap: anywhere;
 }
@@ -282,8 +300,8 @@ button:disabled {
 .meal-result {
   padding: 0.75rem 1rem;
   border-radius: 0.5rem;
-  background: #e8efe4;
-  color: #244835;
+  background: var(--button-subtle);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
