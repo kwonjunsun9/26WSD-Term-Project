@@ -1,0 +1,42 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #242924;
+  background: #f7f5eb;
+  line-height: 1.65;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 38rem;
+  margin: clamp(3rem, 12vw, 8rem) auto;
+  padding: 0 1.5rem;
+}
+
+h1 {
+  margin: 0;
+  color: #244835;
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+
+section {
+  margin-top: 2.5rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid #d4dacf;
+  border-radius: 0.75rem;
+  background: #fffef9;
+}
+
+h2,
+section p {
+  margin: 0;
+}
+
+h2 {
+  font-size: 1rem;
+  color: #244835;
+}
