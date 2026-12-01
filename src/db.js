@@ -4,18 +4,26 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 const defaultDbPath = fileURLToPath(new URL('../data/app.sqlite', import.meta.url));
-const migrations = ['001-members-teams-meetings.sql'];
+const migrations = ['001-members-teams-meetings.sql', '002-meal-decisions.sql'];
 
-export function withWriteTransaction(db, write) {
-  db.exec('BEGIN IMMEDIATE');
+function withTransaction(db, begin, work) {
+  db.exec(begin);
   try {
-    const result = write();
+    const result = work();
     db.exec('COMMIT');
     return result;
   } catch (error) {
     if (db.isTransaction) db.exec('ROLLBACK');
     throw error;
   }
+}
+
+export function withReadTransaction(db, read) {
+  return withTransaction(db, 'BEGIN', read);
+}
+
+export function withWriteTransaction(db, write) {
+  return withTransaction(db, 'BEGIN IMMEDIATE', write);
 }
 
 export function openDb(path = process.env.DB_PATH || defaultDbPath) {

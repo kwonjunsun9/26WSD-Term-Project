@@ -8,18 +8,19 @@ addEventListener('pageshow', (event) => {
   if (event.persisted) location.reload();
 });
 
-async function api(path, data) {
-  const options = data === undefined ? {} : {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  };
+async function api(path, data, method = data === undefined ? 'GET' : 'POST') {
+  const options = { method };
+  if (data !== undefined) {
+    options.headers = { 'Content-Type': 'application/json' };
+    options.body = JSON.stringify(data);
+  }
   const response = await fetch(`/api${path}`, options);
   if (response.status === 204) return;
   const body = await response.json();
   if (!response.ok) {
     const error = new Error(body.message);
     error.code = body.code;
+    error.status = response.status;
     throw error;
   }
   return body;
@@ -130,8 +131,158 @@ async function renderTeam(teamId) {
   }
 }
 
-async function renderMeeting(teamId, meetingId) {
-  const { meeting } = await api(`/teams/${teamId}/meetings/${meetingId}`);
+function setupMeal(path, userId, initial) {
+  const meal = document.querySelector('#meal');
+  const find = (selector) => meal.querySelector(selector);
+  const controls = find('#meal-controls');
+  const errorMessage = find('#meal-error');
+  const newCandidate = find('#new-candidate');
+  const candidateList = find('#meal-candidates');
+  const candidateTemplate = document.querySelector('#meal-candidate');
+  const close = find('#close-meal');
+  const openVoting = find('#open-voting');
+  const finalizeRandom = find('#finalize-random');
+  const finalizeVote = find('#finalize-vote');
+  const stateLabels = {
+    COLLECTING: '후보 접수 중',
+    CLOSED: '후보 접수 마감',
+    VOTING: '투표 중',
+    FINALIZED: '식사 메뉴 확정',
+  };
+
+  async function run(action, { refresh = true } = {}) {
+    if (controls.disabled) return;
+    controls.disabled = true;
+    errorMessage.hidden = true;
+    try {
+      const result = await action();
+      if (refresh) {
+        render(await api(path));
+        find('#meal-heading').focus();
+      }
+      return result;
+    } catch (error) {
+      if (error.status === 409) {
+        await api(path).then(render).catch(() => {});
+        find('#meal-heading').focus();
+      }
+      showError(errorMessage, error);
+    } finally {
+      controls.disabled = false;
+    }
+  }
+
+  function renderCandidate(candidate, { collecting, voting, showVotes, votedCandidateId, tie, leader, highestCount }) {
+    const row = candidateTemplate.content.firstElementChild.cloneNode(true);
+    const field = (name) => row.querySelector(`[data-${name}]`);
+    field('name').textContent = candidate.name;
+    field('proposer').textContent = `제안자 ${candidate.submittedByName}`;
+    field('votes').hidden = !showVotes;
+    const myVote = candidate.id === votedCandidateId;
+    field('votes').textContent = `${candidate.votes}표${myVote ? ' · 내 표' : ''}`;
+    const candidatePath = `${path}/candidates/${candidate.id}`;
+
+    if (collecting && candidate.submittedBy === userId) {
+      const edit = field('edit');
+      const remove = field('delete');
+      const form = field('edit-form');
+      const input = form.elements.name;
+      edit.hidden = false;
+      remove.hidden = false;
+      edit.setAttribute('aria-label', `${candidate.name} 수정`);
+      remove.setAttribute('aria-label', `${candidate.name} 삭제`);
+      edit.addEventListener('click', () => {
+        input.value = candidate.name;
+        form.hidden = false;
+        input.focus();
+      });
+      field('cancel').addEventListener('click', () => {
+        form.hidden = true;
+        edit.focus();
+      });
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        run(() => api(candidatePath, { name: input.value }, 'PATCH'));
+      });
+      remove.addEventListener('click', () => run(() => api(candidatePath, undefined, 'DELETE')));
+    }
+
+    if (voting && votedCandidateId === null) {
+      const vote = field('vote');
+      vote.hidden = false;
+      vote.setAttribute('aria-label', `${candidate.name}에 투표`);
+      vote.addEventListener('click', () => run(() => api(`${path}/votes`, { candidateId: candidate.id })));
+    }
+    if (leader && tie && candidate.votes === highestCount) {
+      const pick = field('pick');
+      pick.hidden = false;
+      pick.setAttribute('aria-label', `${candidate.name}으로 확정`);
+      pick.addEventListener('click', () => run(() => api(`${path}/finalize-vote`, { candidateId: candidate.id })));
+    }
+    return row;
+  }
+
+  function render({ role, meal: { state, candidates, votedCandidateId, result } }) {
+    const leader = role === 'LEADER';
+    const collecting = state === 'COLLECTING';
+    const voting = state === 'VOTING';
+    const highestCount = candidates[0]?.votes ?? 0;
+    const tie = voting && highestCount > 0 && candidates[1]?.votes === highestCount;
+    find('#meal-status').textContent = stateLabels[state];
+    newCandidate.hidden = !collecting;
+    find('#meal-candidates-empty').hidden = candidates.length > 0;
+    candidateList.replaceChildren();
+    for (const candidate of candidates) {
+      candidateList.append(renderCandidate(candidate, {
+        collecting, voting, showVotes: voting || result?.method === 'VOTE',
+        votedCandidateId, tie, leader, highestCount,
+      }));
+    }
+
+    find('#meal-result').hidden = !result;
+    if (result) {
+      find('#meal-result-name').textContent = result.name;
+      find('#meal-result-method').textContent = result.method === 'VOTE' ? '팀원 투표로 확정' : '제출된 후보에서 랜덤 확정';
+    }
+
+    close.hidden = !leader || !collecting || candidates.length === 0;
+    openVoting.hidden = finalizeRandom.hidden = !leader || state !== 'CLOSED';
+    finalizeVote.hidden = !leader || !voting || highestCount === 0 || tie;
+    let message = '';
+    if (state === 'CLOSED' && !leader) message = '팀장이 결정 방식을 선택하면 진행됩니다.';
+    if (voting && votedCandidateId === null) message = '후보 하나에 한 표를 행사할 수 있습니다.';
+    if (voting && leader && highestCount === 0) message = '한 표 이상 들어오면 결과를 확정할 수 있습니다.';
+    if (leader && tie) message = '공동 1위 메뉴 중 하나를 선택해 확정하세요.';
+    const instruction = find('#meal-instruction');
+    instruction.textContent = message;
+    instruction.hidden = !message;
+  }
+
+  find('#recommend-meal').addEventListener('click', async () => {
+    const recommendation = await run(() => api(`${path}/recommendation`, {}), { refresh: false });
+    if (recommendation) {
+      newCandidate.elements.name.value = recommendation.name;
+      newCandidate.elements.name.focus();
+    }
+  });
+  newCandidate.addEventListener('submit', (event) => {
+    event.preventDefault();
+    run(async () => {
+      await api(`${path}/candidates`, { name: newCandidate.elements.name.value });
+      newCandidate.reset();
+    });
+  });
+  for (const [button, action] of [[close, 'close'], [openVoting, 'open-voting'],
+    [finalizeRandom, 'finalize-random'], [finalizeVote, 'finalize-vote']]) {
+    button.addEventListener('click', () => run(() => api(`${path}/${action}`, {})));
+  }
+  find('#refresh-meal').addEventListener('click', () => run(() => {}));
+  render(initial);
+}
+
+async function renderMeeting(teamId, meetingId, userId) {
+  const path = `/teams/${teamId}/meetings/${meetingId}`;
+  const [{ meeting }, meal] = await Promise.all([api(path), api(`${path}/meal`)]);
   showView('meeting');
   document.querySelector('#team-link').href = `/teams/${meeting.teamId}`;
   document.querySelector('#meeting-title').textContent = meeting.title;
@@ -140,6 +291,7 @@ async function renderMeeting(teamId, meetingId) {
   createdAt.textContent = dateFormat.format(new Date(meeting.createdAt));
   document.querySelector('#meeting-description').hidden = !meeting.description;
   document.querySelector('#description').textContent = meeting.description;
+  setupMeal(`${path}/meal`, userId, meal);
 }
 
 async function init() {
@@ -165,7 +317,7 @@ async function init() {
     }
   });
 
-  if (meetingId) await renderMeeting(teamId, meetingId);
+  if (meetingId) await renderMeeting(teamId, meetingId, user.id);
   else if (teamId) await renderTeam(teamId);
   else await renderTeams();
 }

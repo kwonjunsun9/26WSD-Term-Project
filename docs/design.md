@@ -36,17 +36,17 @@ flowchart LR
 | 로그인 `/login`, 회원가입 `/register` | 아이디, 비밀번호, 가입 시 표시 이름을 입력한다. 성공하면 내 팀 페이지로 이동하고, 실패 시 입력란 가까이에 오류를 표시한다. | 공개 |
 | 내 팀 `/teams` | 소속 팀 목록과 내 역할, 팀 생성, 초대 코드 가입을 표시한다. | 로그인 |
 | 팀 상세 `/teams/:teamId` | 팀 이름과 회의 목록을 표시한다. 팀장은 초대 코드를 복사하고 회의를 만들 수 있다. | 해당 팀원 |
-| 회의 상세 `/teams/:teamId/meetings/:meetingId` | 상단에 회의 제목과 확정 요약. 다음 순서로 시간 투표, 식사·커피 후보와 결과, 회의록을 표시한다. | 해당 팀원 |
+| 회의 상세 `/teams/:teamId/meetings/:meetingId` | 회의 제목, 식사 후보와 확정 결과를 표시한다. 시간 투표와 회의록은 4단계에서 같은 화면에 추가한다. | 해당 팀원 |
 
-회의 상세에서는 식사와 커피의 상태를 각 영역에 표시한다. 후보 수집 중에는 제출 폼과 본인 후보의 수정·삭제 버튼을 표시한다. 투표 중에는 후보 선택과 내 투표 여부를 표시하고, 확정 후에는 결과와 결정 방식을 보여준다. 팀장에게만 다음 상태로 진행하는 버튼을 표시한다. 휴대폰에서는 영역을 같은 순서로 세로 배치한다.
+회의 상세의 식사 영역은 접수, 마감, 투표, 확정 상태를 표시한다. 접수 중에는 제출 폼과 본인 후보의 수정·삭제 버튼을 표시한다. 투표 중에는 후보별 득표와 내 투표를 표시하고, 확정 후에는 메뉴 이름과 결정 방식을 보여준다. 팀장에게만 마감, 투표 시작, 확정 버튼을 표시한다. 식사 메뉴 새로고침으로 다른 사용자가 반영한 변경을 조회한다.
 
-홈 룰렛은 미리 등록한 기본 목록을 읽고 화면에 결과를 표시한다. 회의 후보는 사용자 제출로 생성되고, 투표와 확정은 DB에 저장된다.
+회의의 랜덤 추천은 서버 기본 식사 목록에서 이름을 골라 입력란에 채운다. 제안자가 제출을 누르면 후보가 생성된다. 랜덤 확정은 해당 회의의 제출 후보에서 추첨한다. 홈의 기본 식사·커피 룰렛은 후속 단계에서 구현한다.
 
 식당 검색은 식사 룰렛 결과에서 사용자가 버튼을 눌렀을 때 위치 권한을 요청한다. 동의하면 당시 좌표와 메뉴로 반경 2km 이내를 검색하고 이름·거리·주소·지도 링크를 거리순으로 표시한다. 카카오 로컬 API 연동을 검토하며, 연동 시 API 키는 서버에 두고 위치는 검색 요청에만 사용한다. 권한 거부나 검색 결과가 없는 경우에도 룰렛 결과를 유지하고 상태를 표시한다. 배포에서는 HTTPS에서 위치 기능을 확인한다. [카카오 로컬 API](https://developers.kakao.com/docs/ko/local/dev-guide#search-by-keyword)
 
 ## ERD
 
-`USERS`부터 `MEETINGS`까지는 첫 마이그레이션에 포함돼 있다. 메뉴 테이블은 3번 채팅, 시간·회의록 테이블은 4번 채팅에서 추가한다.
+`USERS`부터 `MEETINGS`까지는 첫 마이그레이션에 포함돼 있다. 3단계에서 식사 결정 테이블을 추가했다. 시간·회의록 테이블은 4단계 설계다.
 
 ```mermaid
 erDiagram
@@ -55,15 +55,15 @@ erDiagram
     TEAMS ||--o{ TEAM_MEMBERS : contains
     TEAMS ||--o{ MEETINGS : holds
     TEAM_MEMBERS ||--o{ MEETINGS : creates
-    MEETINGS ||--o{ MENU_DECISIONS : has
-    MENU_DECISIONS ||--o{ MENU_CANDIDATES : collects
-    USERS ||--o{ MENU_CANDIDATES : submits
-    MENU_DECISIONS ||--o{ MENU_VOTES : receives
-    MENU_CANDIDATES ||--o{ MENU_VOTES : receives
-    USERS ||--o{ MENU_VOTES : casts
-    MENU_DECISIONS ||--o| MENU_RESULTS : finalizes
-    MENU_CANDIDATES ||--o| MENU_RESULTS : wins
-    USERS ||--o{ MENU_RESULTS : finalizes
+    MEETINGS ||--|| MEAL_DECISIONS : has
+    MEAL_DECISIONS ||--o{ MEAL_CANDIDATES : collects
+    USERS ||--o{ MEAL_CANDIDATES : submits
+    MEAL_DECISIONS ||--o{ MEAL_VOTES : receives
+    MEAL_CANDIDATES ||--o{ MEAL_VOTES : receives
+    USERS ||--o{ MEAL_VOTES : casts
+    MEAL_DECISIONS ||--o| MEAL_RESULTS : finalizes
+    MEAL_CANDIDATES ||--o| MEAL_RESULTS : wins
+    USERS ||--o{ MEAL_RESULTS : finalizes
     MEETINGS ||--o{ TIME_OPTIONS : proposes
     MEETINGS ||--o{ TIME_VOTES : receives
     TIME_OPTIONS ||--o{ TIME_VOTES : receives
@@ -104,25 +104,23 @@ erDiagram
         text description
         text created_at
     }
-    MENU_DECISIONS {
-        int id PK
-        int meeting_id FK
-        text category
+    MEAL_DECISIONS {
+        int meeting_id PK, FK
         text state
     }
-    MENU_CANDIDATES {
+    MEAL_CANDIDATES {
         int id PK
-        int decision_id FK
+        int meeting_id FK
         int submitted_by FK
         text name
     }
-    MENU_VOTES {
-        int decision_id PK, FK
+    MEAL_VOTES {
+        int meeting_id PK, FK
         int user_id PK, FK
         int candidate_id FK
     }
-    MENU_RESULTS {
-        int decision_id PK, FK
+    MEAL_RESULTS {
+        int meeting_id PK, FK
         int candidate_id FK
         int finalized_by FK
         text method
@@ -157,14 +155,14 @@ erDiagram
 ```
 
 - 사용자의 역할은 팀마다 `team_members`의 `LEADER`·`MEMBER`로 관리한다. 팀 생성과 생성자의 팀장 등록은 하나의 트랜잭션으로 처리한다. 회의의 `(team_id, created_by)`는 같은 팀 소속을 참조한다.
-- 3번 채팅에서 `UNIQUE(meeting_id, category)`로 회의마다 `MEAL`, `COFFEE` 결정을 각각 하나씩 둔다. 마이그레이션으로 기존 회의도 채우고, 이후 회의 생성 시에는 함께 등록한다.
-- 메뉴 투표·결과는 `(decision_id, candidate_id)` 복합 외래 키로 해당 결정의 후보만 참조한다. 시간 투표·결과도 `(meeting_id, option_id)`를 묶어 검사한다.
+- 회의별 식사 결정은 `meal_decisions.meeting_id`를 기본 키로 사용한다. 마이그레이션이 기존 회의마다 접수 중인 결정 행 하나를 생성한다. 새 회의와 식사 결정 행은 한 트랜잭션에서 저장한다. [식사 결정 마이그레이션](../db/migrations/002-meal-decisions.sql)
+- 식사 투표·결과는 `(meeting_id, candidate_id)` 복합 외래 키로 해당 회의의 후보만 참조한다. `meal_votes`의 기본 키는 `(meeting_id, user_id)`다. 후속 시간 투표·결과도 `(meeting_id, option_id)`를 묶어 검사한다.
 - 4번 채팅에서 팀원은 가능한 시간을 여러 개 선택할 수 있다. 팀원별로 같은 후보에는 한 번만 투표하며 확정 전에는 자기 선택을 바꿀 수 있다. 팀장은 최다 득표 시간 중 하나를 확정한다. 시간과 저장 시각은 UTC ISO 8601로 보관하고 한국 시간으로 표시한다.
 - 팀원은 논의 내용, 결정 사항, 다음 할 일을 회의록에 작성하고 팀의 회의록을 읽을 수 있다. 각 회의록의 수정·삭제는 작성자만 할 수 있다.
 
-## 메뉴 결정 상태전이도
+## 식사 결정 상태전이도
 
-식사와 커피에 아래 흐름을 각각 적용한다. 마감은 팀장의 명시적 조작으로 시작한다.
+팀장이 후보 접수를 마감한 뒤 투표와 랜덤 확정 중 하나를 선택한다.
 
 ```mermaid
 stateDiagram-v2
@@ -178,18 +176,20 @@ stateDiagram-v2
 
 | 현재 상태 | 요청 | 실행 주체와 조건 |
 | --- | --- | --- |
-| `COLLECTING` 수집 중 | 후보 등록·수정·삭제 | 팀원이 등록하고, 작성자가 본인 후보를 수정·삭제한다. 이름을 공백 제거 후 검증한다. |
+| `COLLECTING` 수집 중 | 추천과 후보 등록·수정·삭제 | 팀원이 기본 목록에서 추천을 받거나 이름을 직접 입력해 등록한다. 작성자가 본인 후보를 수정·삭제한다. 이름의 앞뒤 공백을 제거한 뒤 1~80자인지 확인한다. |
 | `COLLECTING` 수집 중 | 수집 마감 | 팀장이 후보가 하나 이상일 때 마감한다. 이후 후보 목록을 고정한다. |
 | `CLOSED` 수집 마감 | 투표 열기 또는 랜덤 확정 | 팀장만 실행한다. 랜덤 확정은 제출된 해당 결정 후보에서 균등하게 하나를 뽑는다. |
 | `VOTING` 투표 중 | 투표 | 해당 팀원은 해당 결정의 후보에 한 표를 낼 수 있다. 재투표는 409로 거절한다. |
 | `VOTING` 투표 중 | 투표 마감 및 확정 | 팀장이 유효 투표가 하나 이상일 때 최다 득표 후보를 확정한다. 동률이면 팀장이 공동 1위 후보 중 하나를 선택한다. |
 | `FINALIZED` 확정 | 조회 | 팀원이 저장 결과를 확인한다. 상태 변경 요청과 중복 확정은 409로 거절한다. |
 
-서버는 인증 → 팀 소속과 역할·소유권 → 회의·결정·후보의 관계 → 상태와 조건 → 저장 순서로 검사한다. 미인증은 401, 팀 소속이나 역할이 맞지 않으면 403, 존재하지 않는 자원은 404, 입력 오류는 400, 이미 마감했거나 중복 투표·확정이면 409로 응답한다.
+식사 API는 세션 인증, 팀 소속, 팀과 회의의 관계를 공통 라우터에서 확인한다. 팀장 전용 조작은 역할을 확인한다. 후보 수정·삭제에는 작성자 검사도 적용한다. 미인증은 401, 팀 소속·역할·소유권 오류는 403, 존재하지 않는 자원은 404, 입력 오류는 400, 상태 충돌이나 중복 투표·확정은 409로 응답한다.
 
-후보를 수정하거나 투표·확정할 때는 SQLite 쓰기 트랜잭션(`BEGIN IMMEDIATE`) 안에서 권한과 현재 상태를 읽고 저장한다. 투표 확정 요청에 팀장이 선택한 후보가 있으면 현재 집계에서 최다 득표 후보인지 재검사한다. 확정 시 후보 결정, 결과 삽입, 상태 갱신을 한 트랜잭션으로 처리한다. 결과의 기본 키는 결정 ID이며, 상태 갱신은 기대한 이전 상태를 조건으로 한다. 충돌 또는 저장 실패가 나면 전부 롤백한다.
+모든 식사 변경 요청은 SQLite 쓰기 트랜잭션(`BEGIN IMMEDIATE`)에서 상태를 확인한 뒤 저장한다. 투표 확정 요청에 후보가 지정됐으면 그 시점 집계에서 최다 득표인지 재검사한다. 확정은 후보 선택과 상태 갱신, 결과 삽입을 한 트랜잭션에서 처리한다. `meal_results.meeting_id`는 기본 키이며 결정 방식과 UTC 확정 시각을 함께 저장한다. 조회는 읽기 트랜잭션에서 상태, 후보, 투표와 결과를 한 시점으로 읽는다. [식사 결정 코드](../src/meal.js)
 
-## 주요 API 초안
+## 주요 API
+
+아래 표에서 `{meal}`은 `/api/teams/:teamId/meetings/:meetingId/meal`을 뜻한다.
 
 | 단계 | 메서드와 경로 | 역할 |
 | --- | --- | --- |
@@ -197,14 +197,15 @@ stateDiagram-v2
 | 2 | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/me` | 가입·로그인·로그아웃·현재 사용자 조회. |
 | 2 | `GET /api/teams`, `POST /api/teams`, `POST /api/teams/join` | 내 팀 조회, 팀 생성, 초대 코드 가입. |
 | 2 | `GET /api/teams/:teamId`, `POST /api/teams/:teamId/meetings`, `GET /api/teams/:teamId/meetings/:meetingId` | 팀 상세에 회의 목록 표시, 팀장 회의 생성, 소속 팀원 상세 조회. |
-| 3 | `GET /api/meetings/:meetingId/menu-decisions`, `POST /api/menu-decisions/:decisionId/candidates` | 회의의 두 결정 조회, 후보 제출. |
-| 3 | `PATCH /api/menu-decisions/:decisionId/candidates/:candidateId`, `DELETE /api/menu-decisions/:decisionId/candidates/:candidateId` | 작성자 후보 수정·삭제. |
-| 3 | `POST /api/menu-decisions/:decisionId/close`, `POST /api/menu-decisions/:decisionId/open-voting`, `POST /api/menu-decisions/:decisionId/votes`, `POST /api/menu-decisions/:decisionId/finalize` | 수집 마감, 투표 시작, 한 표 투표, 현재 상태에 따른 랜덤·득표 확정. |
+| 3 | `GET {meal}`, `POST {meal}/recommendation` | 식사 상태·후보·내 투표·결과 조회, 기본 식사 목록 추천. |
+| 3 | `POST {meal}/candidates`, `PATCH {meal}/candidates/:candidateId`, `DELETE {meal}/candidates/:candidateId` | 후보 제출과 작성자의 수정·삭제. 제출과 수정에 `name`을 전달한다. |
+| 3 | `POST {meal}/close`, `POST {meal}/open-voting`, `POST {meal}/votes` | 후보 마감, 투표 열기, 한 표 투표. 투표에 `candidateId`를 전달한다. |
+| 3 | `POST {meal}/finalize-random`, `POST {meal}/finalize-vote` | 제출 후보에서 추첨하거나 최다 득표 후보를 확정한다. 동률을 확정할 때는 `candidateId`가 필요하다. |
 | 4 | `GET /api/meetings/:meetingId/time-options`, `POST /api/meetings/:meetingId/time-options`, `PUT /api/meetings/:meetingId/time-votes`, `POST /api/meetings/:meetingId/finalize-time` | 시간 후보 조회·등록, 본인의 시간 투표 목록 저장, 시간 확정. |
 | 4 | `POST /api/meetings/:meetingId/minutes`, `PATCH /api/meetings/:meetingId/minutes/:minutesId`, `DELETE /api/meetings/:meetingId/minutes/:minutesId` | 회의록 등록 및 본인 회의록 수정·삭제. 확정 시간과 회의록은 회의 상세 조회에 포함한다. |
 | 식당 검색 | `POST /api/restaurants/search` | 룰렛 결과와 현재 좌표로 주변 식당을 검색한다. |
 
-ID로 직접 조회하는 메뉴·시간·회의록 API도 DB에서 소속 팀을 역추적해 같은 권한 검사를 적용한다. 팀 응답의 초대 코드는 팀장에게만 포함한다.
+4단계의 시간·회의록 API에도 팀 소속과 회의 관계 검사를 적용한다. 팀 응답의 초대 코드는 팀장에게만 포함한다.
 
 ## 2단계 구현 결정
 
@@ -213,8 +214,8 @@ ID로 직접 조회하는 메뉴·시간·회의록 API도 DB에서 소속 팀�
 - 내 팀 목록은 `{ teams }`, 팀 상세는 `{ team, meetings }`로 반환한다. `team.role`은 `LEADER` 또는 `MEMBER`이며 `team.inviteCode`는 팀장 응답에만 있다. 초대 코드는 24자리 대문자 16진수다. 이미 소속된 팀에 다시 가입하면 `409`가 반환된다. [팀·회의 코드](../src/teams.js)
 - 회의 생성은 `title`과 선택 입력인 `description`을 받는다. 생성·상세 응답의 `{ meeting }`에는 `id`, `teamId`, `createdBy`, `title`, `description`, `createdAt`이 있다. 상세 조회는 팀 ID와 회의 ID를 함께 확인한다. [권한 테스트](../tests/stage2.test.js)
 
-## 3단계 인수인계
+## 3단계 검증과 4단계 인수인계
 
-1. 메뉴 API에 [인증](../src/auth.js)의 `requireUser`와 [팀 권한 확인](../src/teams.js)의 `requireTeamMembership`을 재사용한다. 회의·결정 ID로 요청을 받는 메뉴 API에서는 DB에서 회의의 `team_id`를 확인한 뒤 소속·역할을 검사한다.
-2. 다음 SQL 마이그레이션에서 기존 회의마다 `MEAL`, `COFFEE` 결정 행을 추가한다. 새 회의를 생성할 때도 두 행을 같은 [쓰기 트랜잭션](../src/db.js)에서 저장한다. 회의 상세 화면에 카테고리별 상태와 조작을 추가한다.
-3. 후보 CRUD, 투표·랜덤 확정, 동률 시 공동 1위 선택을 검증한다. 팀원 확정 거절, 팀원당 한 표, 마감 후 후보 변경 거절, 중복·동시 확정, 결과 저장 실패 시 롤백도 테스트한다. 각 테스트에 준비 상태, 요청, 기대 결과, 실제 결과를 기록한다.
+- `npm test`는 버전 1 DB 업그레이드와 재실행, 직접 입력·추천 후보, 작성자 권한, 접수 마감, 사용자별 투표, 동률 선택, 별도 DB 연결의 동시 확정 요청을 확인한다. SQLite 트리거로 식사 행과 결과 삽입을 각각 실패시켜 회의 생성과 확정이 롤백되는지도 확인한다. [3단계 테스트](../tests/stage3.test.js)
+- 시간 후보와 다중 선택 투표, 회의록은 다음 마이그레이션에서 추가한다. 회의별 라우터를 연결할 때 기존 세션, 팀 소속과 회의 관계 검사를 재사용한다. [팀·회의 코드](../src/teams.js)
+- 회의 상세에 시간 후보·확정 시간과 회의록을 추가한다. 시간 투표는 가능한 시간을 여러 개 선택하는 흐름이며, 회의록 수정·삭제는 작성자 ID로 제한한다. [회의 상세 화면](../public/workspace.html)

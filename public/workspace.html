@@ -118,6 +118,59 @@
       <h2 id="description-heading">회의 설명</h2>
       <p id="description"></p>
     </section>
+    <section id="meal" aria-labelledby="meal-heading">
+      <h2 id="meal-heading" tabindex="-1">식사 메뉴 결정</h2>
+      <p id="meal-status" class="role" role="status"></p>
+      <p id="meal-error" class="error" role="alert" hidden></p>
+      <div id="meal-result" class="meal-result" hidden>
+        <strong id="meal-result-name"></strong>
+        <p id="meal-result-method"></p>
+      </div>
+      <fieldset id="meal-controls" aria-labelledby="meal-heading">
+        <form id="new-candidate" aria-label="메뉴 제안" hidden>
+          <label>메뉴 이름 <input name="name" required maxlength="80"></label>
+          <div class="meal-actions">
+            <button type="submit">후보 제출</button>
+            <button type="button" id="recommend-meal" class="secondary">랜덤 추천</button>
+          </div>
+        </form>
+        <p id="meal-candidates-empty" class="empty" hidden>아직 제출된 후보가 없습니다.</p>
+        <ul id="meal-candidates" class="item-list meal-candidates" aria-label="식사 메뉴 후보"></ul>
+        <p id="meal-instruction" class="role" hidden></p>
+        <div class="meal-actions meal-footer">
+          <button type="button" id="close-meal" hidden>후보 접수 마감</button>
+          <button type="button" id="open-voting" hidden>투표 열기</button>
+          <button type="button" id="finalize-random" hidden>랜덤 확정</button>
+          <button type="button" id="finalize-vote" hidden>투표 결과 확정</button>
+          <button type="button" id="refresh-meal" class="secondary">식사 메뉴 새로고침</button>
+        </div>
+      </fieldset>
+    </section>
+  </template>
+
+  <template id="meal-candidate">
+    <li>
+      <div class="meal-candidate-summary">
+        <div>
+          <strong data-name></strong>
+          <small data-proposer></small>
+          <small data-votes hidden></small>
+        </div>
+        <div class="meal-actions">
+          <button type="button" data-edit class="secondary" hidden>수정</button>
+          <button type="button" data-delete class="secondary" hidden>삭제</button>
+          <button type="button" data-vote hidden>투표</button>
+          <button type="button" data-pick hidden>이 메뉴로 확정</button>
+        </div>
+      </div>
+      <form data-edit-form hidden>
+        <label>메뉴 이름 수정 <input name="name" required maxlength="80"></label>
+        <div class="meal-actions">
+          <button type="submit">수정 저장</button>
+          <button type="button" data-cancel class="secondary">취소</button>
+        </div>
+      </form>
+    </li>
   </template>
 </body>
 </html>

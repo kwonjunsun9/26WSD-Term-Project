@@ -22,6 +22,9 @@ export function textField(value, label, max, { optional = false } = {}) {
 }
 
 export function resourceId(value) {
+  if (typeof value !== 'string' && typeof value !== 'number') {
+    throw new ApiError(400, 'INVALID_INPUT', '올바른 번호를 입력해 주세요.');
+  }
   const id = Number(value);
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(id) || id < 1) {
     throw new ApiError(400, 'INVALID_INPUT', '올바른 번호를 입력해 주세요.');

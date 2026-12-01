@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import { withWriteTransaction } from './db.js';
 import { ApiError, readJson, resourceId, textField } from './http.js';
+import { createMealRouter } from './meal.js';
 
 const teamFields = `
   teams.id, teams.name, team_members.role,
@@ -24,11 +25,11 @@ export function requireTeamMembership(db, teamId, userId) {
   return visibleTeam(team);
 }
 
-function requireLeader(req, _res, next) {
-  if (req.team.role !== 'LEADER') {
-    throw new ApiError(403, 'LEADER_REQUIRED', '팀장만 회의를 만들 수 있습니다.');
-  }
-  next();
+function requireLeader(message) {
+  return (req, _res, next) => {
+    if (req.team.role !== 'LEADER') throw new ApiError(403, 'LEADER_REQUIRED', message);
+    next();
+  };
 }
 
 export function createTeamsRouter(db, requireUser) {
@@ -36,6 +37,14 @@ export function createTeamsRouter(db, requireUser) {
   router.use(requireUser);
   router.param('teamId', (req, _res, next, value) => {
     req.team = requireTeamMembership(db, resourceId(value), req.user.id);
+    next();
+  });
+  router.param('meetingId', (req, _res, next, value) => {
+    const meeting = db.prepare(`
+      SELECT ${meetingFields} FROM meetings WHERE team_id = ? AND id = ?
+    `).get(req.team.id, resourceId(value));
+    if (!meeting) throw new ApiError(404, 'MEETING_NOT_FOUND', '회의를 찾을 수 없습니다.');
+    req.meeting = meeting;
     next();
   });
 
@@ -89,23 +98,26 @@ export function createTeamsRouter(db, requireUser) {
     res.json({ team: req.team, meetings });
   });
 
-  router.post('/:teamId/meetings', requireLeader, readJson, (req, res) => {
+  router.post('/:teamId/meetings', requireLeader('팀장만 회의를 만들 수 있습니다.'), readJson, (req, res) => {
     const title = textField(req.body?.title, '회의 제목', 100);
     const description = textField(req.body?.description, '회의 설명', 2000, { optional: true });
-    const meeting = db.prepare(`
-      INSERT INTO meetings (team_id, created_by, title, description) VALUES (?, ?, ?, ?)
-      RETURNING ${meetingFields}
-    `).get(req.team.id, req.user.id, title, description);
+    const meeting = withWriteTransaction(db, () => {
+      const meeting = db.prepare(`
+        INSERT INTO meetings (team_id, created_by, title, description) VALUES (?, ?, ?, ?)
+        RETURNING ${meetingFields}
+      `).get(req.team.id, req.user.id, title, description);
+      db.prepare('INSERT INTO meal_decisions (meeting_id) VALUES (?)').run(meeting.id);
+      return meeting;
+    });
     res.status(201).json({ meeting });
   });
 
   router.get('/:teamId/meetings/:meetingId', (req, res) => {
-    const meeting = db.prepare(`
-      SELECT ${meetingFields} FROM meetings WHERE team_id = ? AND id = ?
-    `).get(req.team.id, resourceId(req.params.meetingId));
-    if (!meeting) throw new ApiError(404, 'MEETING_NOT_FOUND', '회의를 찾을 수 없습니다.');
-    res.json({ meeting });
+    res.json({ meeting: req.meeting });
   });
+
+  router.use('/:teamId/meetings/:meetingId/meal',
+    createMealRouter(db, requireLeader('팀장만 식사 메뉴 결정 절차를 진행할 수 있습니다.')));
 
   return router;
 }

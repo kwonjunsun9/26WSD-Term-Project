@@ -13,7 +13,8 @@ export function createApp({ db, secureCookie = process.env.SESSION_COOKIE_SECURE
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     const fetchSite = req.get('Sec-Fetch-Site');
-    if (req.method === 'POST' && fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+    if (['POST', 'PATCH', 'DELETE'].includes(req.method) &&
+        fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
       throw new ApiError(403, 'CROSS_ORIGIN_REQUEST', '서비스 화면에서 다시 요청해 주세요.');
     }
     next();
