@@ -12,6 +12,7 @@
 <body class="food-picker-page">
 <!-- site-header -->
   <main id="food-picker">
+    <p class="capacity-toast" role="alert" aria-atomic="true"></p>
     <div class="page-intro">
       <h1>뭐 먹지<span>?</span></h1>
       <p>먹고 싶은 메뉴를 담고, 룰렛으로 오늘의 한 끼를 골라요.</p>
@@ -34,13 +35,13 @@
         </div>
         <div class="catalog-toolbar">
           <span class="catalog-count" aria-live="polite"></span>
-          <button class="bulk-add" type="button" aria-disabled="true">
-            <span>랜덤 담기</span>
-          </button>
+          <button class="random-add" type="button" aria-disabled="true">랜덤 담기</button>
         </div>
         <div class="candidate-list" role="group" aria-label="메뉴 목록"></div>
         <p class="catalog-empty" hidden>이 조건에 맞는 메뉴가 없어요.</p>
-        <button class="more-button" type="button" hidden>메뉴 더 보기</button>
+        <div class="catalog-footer" hidden>
+          <button class="more-button" type="button">메뉴 더 보기</button>
+        </div>
       </section>
 
       <div class="wheel-column">
@@ -60,10 +61,10 @@
             </button>
             <button class="reset-button" type="button" aria-disabled="true">초기화</button>
           </div>
-          <div class="selected-tray" hidden>
+          <div class="selected-tray">
             <div class="selected-heading">
               <h3 id="food-picker-selected-title">담은 메뉴</h3>
-              <span class="menu-count" aria-live="polite"><strong>0</strong> / 12</span>
+              <span class="menu-count" aria-live="polite"><strong>0</strong>/12</span>
             </div>
             <div class="selected-list" role="group" aria-labelledby="food-picker-selected-title"></div>
           </div>
