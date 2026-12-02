@@ -12,7 +12,7 @@
 <body class="food-picker-page">
 <!-- site-header -->
   <main id="food-picker">
-    <p class="capacity-toast" role="alert" aria-atomic="true"></p>
+    <p class="picker-toast" role="alert" aria-atomic="true"></p>
     <div class="page-intro">
       <h1>뭐 먹지<span>?</span></h1>
       <p>먹고 싶은 메뉴를 담고, 룰렛으로 오늘의 한 끼를 골라요.</p>
@@ -34,13 +34,13 @@
           </div>
         </div>
         <div class="catalog-toolbar">
-          <span class="catalog-count" aria-live="polite"></span>
+          <span class="catalog-count" role="status"></span>
           <button class="random-add" type="button" aria-disabled="true">랜덤 담기</button>
         </div>
         <div class="candidate-list" role="group" aria-label="메뉴 목록"></div>
         <p class="catalog-empty" hidden>이 조건에 맞는 메뉴가 없어요.</p>
-        <div class="catalog-footer" hidden>
-          <button class="more-button" type="button">메뉴 더 보기</button>
+        <div class="catalog-footer">
+          <button class="more-button" type="button" aria-haspopup="dialog" aria-controls="food-picker-all-menus">전체 메뉴 보기</button>
         </div>
       </section>
 
@@ -73,7 +73,7 @@
           <h2 id="food-picker-custom-title"><label for="food-picker-menu-name">메뉴 추가</label></h2>
           <form class="custom-form">
             <div class="custom-row">
-              <input id="food-picker-menu-name" name="menu" type="text" maxlength="40" autocomplete="off" placeholder="예: 김치찌개" aria-describedby="food-picker-message">
+              <input id="food-picker-menu-name" name="menu" type="text" autocomplete="off" placeholder="예: 김치찌개" aria-describedby="food-picker-message">
               <button class="custom-add" type="submit">담기</button>
             </div>
             <p class="custom-message" id="food-picker-message" role="alert"></p>
@@ -81,6 +81,23 @@
         </section>
       </div>
     </div>
+    <dialog class="menu-dialog" id="food-picker-all-menus" aria-labelledby="food-picker-dialog-title">
+      <div class="dialog-header">
+        <h2 id="food-picker-dialog-title">전체 메뉴</h2>
+        <form method="dialog">
+          <button type="submit" class="dialog-close" aria-label="닫기" autofocus>×</button>
+        </form>
+        <div class="dialog-search-field">
+          <input class="dialog-search" type="search" aria-label="메뉴 검색" placeholder="메뉴 이름으로 검색" autocomplete="off">
+          <span class="dialog-search-icon" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="dialog-scroll">
+        <p class="dialog-status screen-reader-text" role="status"></p>
+        <p class="dialog-empty" hidden>검색 결과가 없어요.</p>
+        <div class="dialog-menu-list" role="group" aria-label="선택한 조건의 전체 메뉴"></div>
+      </div>
+    </dialog>
   </main>
 <!-- site-dialogs -->
 </body>

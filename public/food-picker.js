@@ -5,19 +5,24 @@ const root = document.getElementById('food-picker');
 const filters = { occasion: allOccasions, cuisine: allCuisines };
 const maxCandidates = 12;
 const capacityMessage = '최대 12개까지 담을 수 있습니다. 메뉴를 추가하고 싶으시면 하나를 삭제해주세요.';
-const pageSize = 8;
+const maxMenuNameLength = 8;
+const menuLengthMessage = '최대 8글자 이하의 메뉴를 입력해주세요.';
+const menuCharacters = new Intl.Segmenter('ko', { granularity: 'grapheme' });
+const toastFadeDuration = 180;
 const palette = ['a', 'b', 'c', 'd', 'e', 'f'];
-const catalogPanel = root.querySelector('.candidate-panel');
 const candidateList = root.querySelector('.candidate-list');
 const catalogCount = root.querySelector('.catalog-count');
 const catalogEmpty = root.querySelector('.catalog-empty');
-const capacityToast = root.querySelector('.capacity-toast');
+const pickerToast = root.querySelector('.picker-toast');
+pickerToast.style.setProperty('--toast-fade-duration', `${toastFadeDuration}ms`);
 const randomAdd = root.querySelector('.random-add');
-const catalogFooter = root.querySelector('.catalog-footer');
-const moreButton = catalogFooter.querySelector('button');
-const wheelColumn = root.querySelector('.wheel-column');
-const wheelPanel = root.querySelector('.wheel-panel');
-const customPanel = root.querySelector('.custom-panel');
+const moreButton = root.querySelector('.more-button');
+const menuDialog = root.querySelector('.menu-dialog');
+const dialogStatus = menuDialog.querySelector('.dialog-status');
+const dialogSearch = menuDialog.querySelector('.dialog-search');
+const dialogEmpty = menuDialog.querySelector('.dialog-empty');
+const dialogList = menuDialog.querySelector('.dialog-menu-list');
+const dialogScroll = menuDialog.querySelector('.dialog-scroll');
 const selectedList = root.querySelector('.selected-list');
 const count = root.querySelector('.menu-count strong');
 const disc = root.querySelector('.wheel-disc');
@@ -33,14 +38,12 @@ const customInput = customForm.elements.menu;
 const customAdd = root.querySelector('.custom-add');
 const customMessage = root.querySelector('.custom-message');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const sideBySide = matchMedia('(width > 735px)');
 let selected = [];
-let requestedCount = pageSize;
-let visibleCount = 0;
+let dialogOptions = [];
 let winner;
 let rotation = 0;
 let spinning = false;
-let capacityToastTimer;
+let toastTimer;
 
 const filterButtons = Object.entries(filterRows).flatMap(([key, rows]) => {
   const set = root.querySelector(`[data-filter='${key}']`);
@@ -61,18 +64,10 @@ const filterButtons = Object.entries(filterRows).flatMap(([key, rows]) => {
         button.setAttribute('aria-label', `#${value}`);
       }
       button.append(value);
-      if (key === 'cuisine' && value !== allCuisines) {
-        const clear = document.createElement('span');
-        clear.className = 'filter-clear';
-        clear.setAttribute('aria-hidden', 'true');
-        clear.textContent = '×';
-        button.append(clear);
-      }
       button.addEventListener('click', () => {
         const next = key === 'cuisine' && filters[key] === value ? allCuisines : value;
         if (filters[key] === next) return;
         filters[key] = next;
-        requestedCount = pageSize;
         renderCatalog();
       });
       row.append(button);
@@ -81,7 +76,7 @@ const filterButtons = Object.entries(filterRows).flatMap(([key, rows]) => {
   });
 });
 
-const menuOptions = menus.map((menu) => {
+function createMenuOption(menu) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'menu-option';
@@ -93,9 +88,11 @@ const menuOptions = menus.map((menu) => {
   mark.setAttribute('aria-hidden', 'true');
   button.append(text, mark);
   button.addEventListener('click', () => toggleMenu(menu));
-  candidateList.append(button);
   return { menu, button, mark };
-});
+}
+
+const menuOptions = menus.map(createMenuOption);
+candidateList.append(...menuOptions.map(({ button }) => button));
 
 function matchingOptions() {
   return menuOptions.filter(({ menu }) => (
@@ -112,48 +109,28 @@ function renderCatalog() {
   const matching = matchingOptions();
   catalogCount.textContent = `메뉴 ${matching.length}개`;
   catalogEmpty.hidden = matching.length > 0;
+  moreButton.disabled = matching.length === 0;
   filterButtons.forEach(({ key, value, button }) => button.setAttribute('aria-pressed', String(filters[key] === value)));
-  renderVisibleMenus(matching);
-  updateMenuOptions();
-}
-
-function countMenusToFillColumn() {
-  if (!sideBySide.matches) return 0;
-
-  // The right-hand cards' own heights exclude any spacing added to align the two columns.
-  const rightHeight = wheelPanel.offsetHeight + customPanel.offsetHeight + parseFloat(getComputedStyle(wheelColumn).rowGap);
-  const listTop = candidateList.getBoundingClientRect().top - catalogPanel.getBoundingClientRect().top;
-  const panelStyle = getComputedStyle(catalogPanel);
-  const bottomInset = parseFloat(panelStyle.paddingBottom) + parseFloat(panelStyle.borderBottomWidth);
-  const footerHeight = parseFloat(getComputedStyle(catalogFooter).paddingBlockStart) + parseFloat(getComputedStyle(moreButton).minHeight);
-  const listStyle = getComputedStyle(candidateList);
-  const rowGap = parseFloat(listStyle.rowGap);
-  const rowHeight = parseFloat(getComputedStyle(menuOptions[0].button).minHeight);
-  const columns = listStyle.gridTemplateColumns.split(' ').length;
-  const rows = Math.ceil((rightHeight - listTop - bottomInset - footerHeight + rowGap) / (rowHeight + rowGap));
-  return rows * columns;
-}
-
-function renderVisibleMenus(matching = matchingOptions()) {
-  visibleCount = Math.min(matching.length, Math.max(requestedCount, countMenusToFillColumn()));
-  const visible = new Set(matching.slice(0, visibleCount));
-  catalogFooter.hidden = matching.length <= visibleCount;
+  const visible = new Set(matching);
   menuOptions.forEach((option) => { option.button.hidden = !visible.has(option); });
+  candidateList.scrollTop = 0;
+  updateMenuOptions();
 }
 
 function updateMenuOptions() {
   randomAdd.setAttribute('aria-disabled', String(spinning || remainingMatches().length === 0));
   customAdd.setAttribute('aria-disabled', String(spinning));
-  menuOptions.forEach(({ menu, button, mark }) => {
+  for (const { menu, button, mark } of [...menuOptions, ...dialogOptions]) {
     const added = selected.includes(menu);
     button.setAttribute('aria-pressed', String(added));
     button.setAttribute('aria-disabled', String(spinning));
     mark.textContent = added ? '✓' : '+';
-  });
+  }
   for (const button of selectedList.children) button.setAttribute('aria-disabled', String(spinning));
 }
 
 function renderSelected() {
+  selectedList.classList.toggle('has-custom-menu', selected.some((menu) => !menus.includes(menu)));
   const buttons = selected.map((menu, index) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -182,7 +159,7 @@ function toggleMenu(menu) {
   if (spinning) return false;
   const added = selected.includes(menu);
   if (!added && selected.length === maxCandidates) {
-    showCapacityToast();
+    showPickerToast(capacityMessage);
     return false;
   }
   setSelected(added ? selected.filter((item) => item !== menu) : [...selected, menu]);
@@ -196,12 +173,33 @@ function setSelected(nextSelection) {
   renderWheel();
 }
 
-function showCapacityToast() {
-  clearTimeout(capacityToastTimer);
-  capacityToast.textContent = capacityMessage;
-  capacityToastTimer = setTimeout(() => {
-    capacityToast.textContent = '';
+function showPickerToast(message) {
+  clearTimeout(toastTimer);
+  pickerToast.textContent = message;
+  pickerToast.classList.add('is-visible');
+  toastTimer = setTimeout(() => {
+    pickerToast.classList.remove('is-visible');
+    toastTimer = setTimeout(() => {
+      pickerToast.textContent = '';
+    }, reducedMotion.matches ? 0 : toastFadeDuration);
   }, 2000);
+}
+
+function menuOverflowStart(value) {
+  let length = 0;
+  for (const { index } of menuCharacters.segment(value)) {
+    if (length === maxMenuNameLength) return index;
+    length++;
+  }
+  return undefined;
+}
+
+function limitCustomInput() {
+  const overflow = menuOverflowStart(customInput.value);
+  if (overflow === undefined) return true;
+  customInput.setRangeText('', overflow, customInput.value.length, 'preserve');
+  showPickerToast(menuLengthMessage);
+  return false;
 }
 
 function cleanName(name) {
@@ -290,11 +288,38 @@ function renderStatus() {
   }
 }
 
+function filterDialogMenus() {
+  const query = nameKey(dialogSearch.value);
+  let matchCount = 0;
+  for (const { menu, button } of dialogOptions) {
+    const names = [menu.name, ...(variantsByMenu[menu.name] ?? [])];
+    const matches = !query || names.some((name) => nameKey(name).includes(query));
+    button.hidden = !matches;
+    if (matches) matchCount++;
+  }
+  dialogStatus.textContent = query ? `검색 결과 ${matchCount}개` : `메뉴 ${matchCount}개`;
+  dialogEmpty.hidden = matchCount > 0;
+  dialogScroll.scrollTop = 0;
+}
+
 moreButton.addEventListener('click', () => {
-  const firstNewOption = matchingOptions()[visibleCount];
-  requestedCount = visibleCount + pageSize;
-  renderVisibleMenus();
-  firstNewOption?.button.focus();
+  dialogOptions = matchingOptions().map(({ menu }) => createMenuOption(menu));
+  dialogList.replaceChildren(...dialogOptions.map(({ button }) => button));
+  dialogSearch.value = '';
+  filterDialogMenus();
+  updateMenuOptions();
+  menuDialog.append(pickerToast);
+  menuDialog.showModal();
+  menuDialog.style.blockSize = `${menuDialog.offsetHeight}px`;
+});
+
+dialogSearch.addEventListener('input', filterDialogMenus);
+
+menuDialog.addEventListener('close', () => {
+  root.prepend(pickerToast);
+  menuDialog.style.removeProperty('block-size');
+  dialogOptions = [];
+  dialogList.replaceChildren();
 });
 
 randomAdd.addEventListener('click', () => {
@@ -304,17 +329,33 @@ randomAdd.addEventListener('click', () => {
   toggleMenu(candidates[Math.floor(Math.random() * candidates.length)]);
 });
 
-customInput.addEventListener('input', () => setCustomMessage(''));
+customInput.addEventListener('beforeinput', (event) => {
+  if (!event.cancelable || event.isComposing || event.inputType !== 'insertText' || !event.data) return;
+  const { value, selectionStart, selectionEnd } = customInput;
+  const nextValue = value.slice(0, selectionStart) + event.data + value.slice(selectionEnd);
+  if (menuOverflowStart(nextValue) === undefined) return;
+  event.preventDefault();
+  showPickerToast(menuLengthMessage);
+});
+customInput.addEventListener('input', (event) => {
+  setCustomMessage('');
+  if (!event.isComposing) limitCustomInput();
+});
+customInput.addEventListener('compositionend', limitCustomInput);
 customForm.addEventListener('submit', (event) => {
   event.preventDefault();
   if (spinning) return;
+  if (!limitCustomInput()) {
+    customInput.focus();
+    return;
+  }
   if (selected.length >= maxCandidates) {
-    showCapacityToast();
+    showPickerToast(capacityMessage);
     return;
   }
   const name = cleanName(customInput.value);
-  if (!name || name.length > customInput.maxLength) {
-    setCustomMessage('메뉴 이름을 1~40자로 입력해 주세요.', true);
+  if (!name) {
+    setCustomMessage('메뉴 이름을 입력해 주세요.', true);
     customInput.focus();
     return;
   }
@@ -368,9 +409,3 @@ spin.addEventListener('click', async () => {
 
 renderCatalog();
 renderWheel();
-
-const catalogSizing = new ResizeObserver(() => renderVisibleMenus());
-for (const element of [wheelPanel, customPanel, root.querySelector('.catalog-filters')]) {
-  catalogSizing.observe(element);
-}
-sideBySide.addEventListener('change', () => renderVisibleMenus());
