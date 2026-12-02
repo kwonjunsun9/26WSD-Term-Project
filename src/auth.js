@@ -1,8 +1,9 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { Router } from 'express';
+import { signupRules } from '../public/signup-rules.js';
 import { withWriteTransaction } from './db.js';
-import { ApiError, readJson, textField } from './http.js';
+import { ApiError, readJson } from './http.js';
 
 const deriveKey = promisify(scrypt);
 const scryptOptions = { N: 2 ** 15, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
@@ -12,16 +13,28 @@ const cookieName = 'what_to_eat_session';
 const cookiePattern = new RegExp(`(?:^|;\\s*)${cookieName}=([A-Za-z0-9_-]{43})(?:;|$)`);
 const sessionDuration = 7 * 24 * 60 * 60 * 1000;
 
-function credentials(body) {
+function loginCredentials(body) {
   const username = typeof body?.username === 'string' ? body.username.trim() : '';
   const password = body?.password;
   if (!/^[A-Za-z0-9_.-]{3,32}$/.test(username)) {
     throw new ApiError(400, 'INVALID_INPUT', '아이디는 영문, 숫자, 점, 밑줄, 하이픈으로 3~32자를 입력해 주세요.');
   }
-  if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
-    throw new ApiError(400, 'INVALID_INPUT', '비밀번호는 8~128자로 입력해 주세요.');
+  if (typeof password !== 'string' || password.length < signupRules.password.minLength || password.length > 128) {
+    throw new ApiError(400, 'INVALID_INPUT', '아이디 또는 비밀번호를 확인해 주세요.');
   }
   return { username, password };
+}
+
+function registrationFields(body) {
+  const fields = {};
+  for (const [name, rule] of Object.entries(signupRules)) {
+    const value = body?.[name];
+    if (typeof value !== 'string' || rule.pattern.exec(value)?.[0] !== value) {
+      throw new ApiError(400, 'INVALID_INPUT', rule.message);
+    }
+    fields[name] = value;
+  }
+  return fields;
 }
 
 function tokenHash(token) {
@@ -65,8 +78,7 @@ export function createAuth(db, { secureCookie }) {
   }
 
   router.post('/auth/register', readJson, async (req, res) => {
-    const { username, password } = credentials(req.body);
-    const displayName = textField(req.body.displayName, '표시 이름', 40);
+    const { username, password, displayName } = registrationFields(req.body);
     const salt = randomBytes(16).toString('hex');
     const hash = await deriveKey(password, salt, 64, scryptOptions);
 
@@ -85,7 +97,7 @@ export function createAuth(db, { secureCookie }) {
   });
 
   router.post('/auth/login', readJson, async (req, res) => {
-    const { username, password } = credentials(req.body);
+    const { username, password } = loginCredentials(req.body);
     const account = db.prepare(`
       SELECT id, username, display_name AS displayName, password_salt AS salt, password_hash AS hash
       FROM users WHERE username = ?

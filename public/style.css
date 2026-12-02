@@ -50,11 +50,6 @@
   outline-offset: 3px;
 }
 
-.auth-view {
-  max-width: 25rem;
-  margin-inline: auto;
-}
-
 .workspace form {
   display: grid;
   gap: 0.875rem;
@@ -124,16 +119,17 @@
   color: var(--error);
 }
 
-.workspace:has(.login-view) {
+.workspace:has(.auth-view) {
   margin-block: clamp(36px, 6vw, 64px);
   padding-inline: 18px;
 }
 
-.login-view {
+.auth-view {
   max-width: 410px;
+  margin-inline: auto;
 }
 
-.login-view h1 {
+.auth-view h1 {
   font-size: clamp(38px, 6vw, 54px);
   font-weight: 700;
   line-height: 1;
@@ -141,13 +137,13 @@
   text-align: center;
 }
 
-.login-view > p {
-  margin: 16px 0 0;
+.auth-invite-hint {
+  margin: 0;
   color: var(--muted);
   text-align: center;
 }
 
-.workspace .login-view .card {
+.workspace .auth-view .card {
   gap: 17px;
   margin-top: 26px;
   padding: clamp(22px, 4vw, 34px);
@@ -156,12 +152,17 @@
   font-size: 14px;
 }
 
-.login-view label {
+.auth-view label {
   gap: 7px;
   font-weight: 700;
 }
 
-.login-view input {
+.auth-field {
+  display: grid;
+  gap: 7px;
+}
+
+.auth-view input {
   min-height: 49px;
   padding: 0 13px;
   border-radius: 11px;
@@ -170,18 +171,23 @@
   font-weight: 400;
 }
 
-.login-view input::placeholder {
+.auth-view input::placeholder {
   color: var(--muted);
   opacity: 1;
 }
 
-.login-view input:focus {
+.auth-view input:focus {
   border-color: var(--input-focus-border);
   outline: 2px solid var(--input-focus-border);
   outline-offset: 1px;
 }
 
-.login-view button[type="submit"] {
+.auth-view input[aria-invalid="true"] {
+  border-color: var(--error);
+  outline-color: var(--error);
+}
+
+.auth-view button[type="submit"] {
   justify-self: stretch;
   min-height: 49px;
   margin-top: 7px;
@@ -191,14 +197,18 @@
   font-size: 16px;
 }
 
-.login-view button[type="submit"]:hover:not(:disabled) {
+.auth-view button[type="submit"]:hover:not(:disabled) {
   background: var(--home-accent-hover);
 }
 
-.login-view .auth-switch {
+.auth-switch {
   margin: 0;
-  font-weight: 700;
+  color: var(--muted);
   text-align: center;
+}
+
+.auth-switch a {
+  font-weight: 700;
 }
 
 .team-actions {

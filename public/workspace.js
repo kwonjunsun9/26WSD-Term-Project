@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { withInvite } from './invite.js';
 import { incomingInvite, session } from './site.js';
+import { signupRules } from './signup-rules.js';
 
 const view = document.querySelector('#view');
 const pageError = document.querySelector('#page-error');
@@ -61,15 +62,46 @@ function listItems(id, items, render) {
   }
 }
 
+function configureSignup(form) {
+  for (const [name, rule] of Object.entries(signupRules)) {
+    const field = form.elements.namedItem(name);
+    field.minLength = rule.minLength;
+    field.maxLength = rule.maxLength;
+    field.pattern = rule.pattern.source;
+    document.getElementById(field.getAttribute('aria-describedby')).textContent = rule.hint;
+  }
+
+  const error = form.querySelector('.error');
+  form.addEventListener('invalid', (event) => {
+    event.preventDefault();
+    const field = event.target;
+    if (field !== form.querySelector('input:invalid')) return;
+    form.querySelector('[aria-invalid="true"]')?.removeAttribute('aria-invalid');
+    field.setAttribute('aria-invalid', 'true');
+    error.textContent = signupRules[field.name].message;
+    error.hidden = false;
+    field.focus();
+  }, true);
+  form.addEventListener('input', ({ target }) => {
+    if (target.getAttribute('aria-invalid') !== 'true') return;
+    target.removeAttribute('aria-invalid');
+    error.hidden = true;
+  });
+}
+
 function renderAuth(mode) {
   showView(mode);
   const form = view.querySelector('form');
+  if (mode === 'register') configureSignup(form);
   if (incomingInvite) {
     const switchAuth = view.querySelector('.auth-switch a');
     switchAuth.href = withInvite(switchAuth.pathname, incomingInvite);
     const hint = document.createElement('p');
+    hint.className = 'auth-invite-hint';
+    hint.id = 'auth-invite-hint';
     hint.textContent = '계속하면 홈에서 초대받은 팀에 참여할 수 있어요.';
-    form.before(hint);
+    form.setAttribute('aria-describedby', hint.id);
+    form.prepend(hint);
   }
   bindForm(form, async (data) => {
     await api(`/auth/${mode}`, data);

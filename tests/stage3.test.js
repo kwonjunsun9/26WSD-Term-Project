@@ -47,13 +47,13 @@ async function fixture(t, dbPath) {
   const { db, request } = await startApp(t, dbPath);
   async function register(username, displayName) {
     const response = await request('/auth/register', {
-      data: { username, displayName, password: 'stage3-test-password' },
+      data: { username, displayName, password: 'Stage3!test' },
     });
     assert.equal(response.status, 201);
     return { ...response.body.user, cookie: response.cookie };
   }
   const [leader, member, outsider] = await Promise.all([
-    register('team_leader', '팀장'), register('team_member', '팀원'), register('outsider', '다른 팀장'),
+    register('leader1', '팀장'), register('member1', '팀원'), register('outsider', '다른팀장'),
   ]);
   async function createTeam(account, name) {
     const response = await request('/teams', { cookie: account.cookie, data: { name } });

@@ -18,7 +18,7 @@
   </main>
 
   <template id="login-view">
-    <div class="auth-view login-view">
+    <div class="auth-view">
       <h1 lang="en" data-page-title="로그인">DO Eat</h1>
       <form aria-label="로그인" class="card">
         <label>아이디
@@ -29,28 +29,34 @@
         </label>
         <p class="error" role="alert" hidden></p>
         <button type="submit">로그인</button>
-        <p class="auth-switch"><a href="/register">회원가입</a></p>
+        <p class="auth-switch">계정이 없으시면? <a href="/register">회원가입</a></p>
       </form>
     </div>
   </template>
 
   <template id="register-view">
     <div class="auth-view">
-      <h1>회원가입</h1>
+      <h1 lang="en" data-page-title="회원가입">DO Eat</h1>
       <form aria-label="회원가입" class="card">
-        <label>아이디
-          <input name="username" autocomplete="username" required minlength="3" maxlength="32" aria-describedby="username-help">
-          <small id="username-help">영문, 숫자, 점, 밑줄, 하이픈으로 3~32자</small>
-        </label>
-        <label>표시 이름 <input name="displayName" autocomplete="nickname" required maxlength="40"></label>
-        <label>비밀번호
-          <input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128" aria-describedby="password-help">
-          <small id="password-help">8~128자</small>
-        </label>
+        <div class="auth-field">
+          <label for="register-username">아이디</label>
+          <input id="register-username" name="username" placeholder="아이디를 입력해 주세요" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="username-help" required>
+          <small id="username-help"></small>
+        </div>
+        <div class="auth-field">
+          <label for="register-password">비밀번호</label>
+          <input id="register-password" name="password" type="password" placeholder="비밀번호를 입력해 주세요" autocomplete="new-password" aria-describedby="password-help" required>
+          <small id="password-help"></small>
+        </div>
+        <div class="auth-field">
+          <label for="register-nickname">닉네임</label>
+          <input id="register-nickname" name="displayName" placeholder="닉네임을 입력해 주세요" autocomplete="nickname" aria-describedby="nickname-help" required>
+          <small id="nickname-help"></small>
+        </div>
         <p class="error" role="alert" hidden></p>
         <button type="submit">회원가입</button>
+        <p class="auth-switch"><a href="/login">로그인하기</a></p>
       </form>
-      <p class="auth-switch"><a href="/login">로그인</a></p>
     </div>
   </template>
 

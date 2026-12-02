@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, scryptSync } from 'node:crypto';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { createApp } from '../src/app.js';
 import { openDb } from '../src/db.js';
 
-const password = 'stage2-test-password';
+const password = 'Stage2!test';
 
 async function startApp(t, options = {}) {
   const db = openDb(':memory:');
@@ -42,9 +42,9 @@ async function startApp(t, options = {}) {
 
 test('회원가입과 로그인은 비밀번호와 세션 원문을 숨기고 로그아웃은 세션을 삭제한다', async (t) => {
   const { db, request, register } = await startApp(t);
-  const first = await register('tester1', '첫 사용자');
+  const first = await register('tester1', '첫사용자');
   const second = await register('tester2');
-  assert.deepEqual(first.body.user, { id: 1, username: 'tester1', displayName: '첫 사용자' });
+  assert.deepEqual(first.body.user, { id: 1, username: 'tester1', displayName: '첫사용자' });
   assert.match(first.setCookie, /HttpOnly/);
   assert.match(first.setCookie, /SameSite=Lax/);
   assert.match(first.setCookie, /Max-Age=604800/);
@@ -83,9 +83,51 @@ test('회원가입과 로그인은 비밀번호와 세션 원문을 숨기고 �
   assert.equal((await request('/me', { cookie: second.cookie })).status, 200);
 });
 
+test('회원가입은 각 입력 규칙을 검사하고 최소·최대 길이의 계정은 로그인할 수 있다', async (t) => {
+  const { db, request } = await startApp(t);
+  const shortest = { username: 'user01', password: 'Abc1!2', displayName: '민트' };
+  const invalid = [
+    ['username', ['user1', 'A1234567890123456', 'user_01', ' user01', 'user01\n', '민트1234', 123456]],
+    ['password', ['A1!xy', 'Abc1234567890123!', 'abcdef!', '123456!', 'Abc123', 'Abc1 !', 'Abc1!2\n']],
+    ['displayName', ['민', '가나다라마바사아자', '민트_1', '민트 1', '민트😀', '민트\n']],
+  ];
+  for (const [field, values] of invalid) {
+    for (const value of values) {
+      const result = await request('/auth/register', { data: { ...shortest, [field]: value } });
+      assert.equal(result.status, 400, field);
+      assert.equal(result.body.code, 'INVALID_INPUT');
+      assert.equal(result.cookie, undefined);
+    }
+  }
+  assert.equal(db.prepare('SELECT count(*) AS count FROM users').get().count, 0);
+
+  const longest = { username: 'A123456789012345', password: 'Ab1[]{}()!~_-+@#', displayName: '민트AB12가나' };
+  for (const { username, password, displayName } of [shortest, longest]) {
+    const registered = await request('/auth/register', { data: { username, password, displayName } });
+    assert.equal(registered.status, 201);
+    assert.equal(registered.body.user.displayName, displayName);
+    const login = await request('/auth/login', { data: { username, password } });
+    assert.equal(login.status, 200);
+    assert.deepEqual(login.body, registered.body);
+  }
+});
+
+test('기존 계정은 예전 형식의 아이디와 비밀번호로 계속 로그인할 수 있다', async (t) => {
+  const { db, request } = await startApp(t);
+  const username = 'legacy_user';
+  const password = 'legacy-test-password';
+  const salt = '0123456789abcdef0123456789abcdef';
+  const hash = scryptSync(password, salt, 64, { N: 2 ** 15, r: 8, p: 3, maxmem: 64 * 1024 * 1024 });
+  db.prepare('INSERT INTO users (username, display_name, password_salt, password_hash) VALUES (?, ?, ?, ?)')
+    .run(username, '기존 사용자', salt, hash.toString('hex'));
+  const login = await request('/auth/login', { data: { username, password } });
+  assert.equal(login.status, 200);
+  assert.deepEqual(login.body.user, { id: 1, username, displayName: '기존 사용자' });
+});
+
 test('HTTPS용 세션 쿠키는 Secure를 붙이고 서버에서 만료된 세션을 거절한다', async (t) => {
   const { db, request, register } = await startApp(t, { secureCookie: true });
-  const { cookie, setCookie } = await register('expired_user');
+  const { cookie, setCookie } = await register('expired1');
   assert.match(setCookie, /; Secure/);
   db.prepare('UPDATE sessions SET expires_at = ?').run('2000-01-01T00:00:00.000Z');
   const expired = await request('/me', { cookie });
@@ -96,7 +138,7 @@ test('HTTPS용 세션 쿠키는 Secure를 붙이고 서버에서 만료된 세�
 test('팀의 회의는 같은 팀만 볼 수 있고 생성과 초대 코드 조회는 팀장만 할 수 있다', async (t) => {
   const { db, request, register } = await startApp(t);
   const [leader, member, outsider] = await Promise.all([
-    register('leader_user'), register('member_user'), register('other_team_user'),
+    register('leader1'), register('member1'), register('other001'),
   ]);
   const created = await request('/teams', { cookie: leader.cookie, data: { name: '설계팀' } });
   assert.equal(created.status, 201);
