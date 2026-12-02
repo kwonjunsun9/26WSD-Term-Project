@@ -38,6 +38,7 @@ for (const link of [accountLink, teamNotice?.querySelector('a'), teamLogin, meet
 export const session = api('/me');
 const signedIn = session.then(({ user }) => {
   document.querySelector('#display-name').textContent = user.displayName;
+  document.querySelector('#account-username').textContent = user.username;
   accountLink.hidden = true;
   accountMenu.hidden = false;
   return true;
@@ -100,7 +101,13 @@ document.addEventListener('keydown', (event) => {
 });
 
 for (const button of document.querySelectorAll('[data-dialog="roulette"]')) {
-  button.addEventListener('click', () => roulette.showModal());
+  button.addEventListener('click', () => {
+    if (accountMenu.contains(button)) {
+      accountMenu.open = false;
+      accountSummary.focus({ preventScroll: true });
+    }
+    roulette.showModal();
+  });
 }
 spin.addEventListener('click', () => {
   spin.disabled = true;

@@ -235,27 +235,83 @@ input:focus-visible,
 }
 .account-panel {
   position: absolute;
-  inset: calc(100% + 8px) 0 auto auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-small);
-  width: 190px;
-  padding: var(--gap-medium);
+  z-index: 6;
+  inset: calc(100% + 11px) 0 auto auto;
+  width: min(248px, calc(100vw - 36px));
+  max-height: calc(100dvh - var(--header-height) - 12px);
+  overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--surface);
-  box-shadow: 0 8px 26px var(--wheel-shadow);
+  box-shadow: 0 12px 28px var(--wheel-shadow);
   font-size: 14px;
 }
+.account-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-medium);
+  padding: var(--gap-large);
+  border-bottom: 1px solid var(--line);
+}
+.account-avatar {
+  display: grid;
+  flex: 0 0 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 50%;
+  background: light-dark(#e6f6f1, #344c4b);
+  color: light-dark(#275d51, #8eead4);
+}
+.account-identity {
+  min-width: 0;
+}
 .account-panel p {
-  width: 100%;
   margin: 0;
   overflow-wrap: anywhere;
 }
 #display-name {
+  font-size: 16px;
   font-weight: 700;
 }
+#account-username {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.account-actions {
+  margin: 0;
+  padding: 6px 10px;
+  list-style: none;
+}
+.account-action {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0 var(--gap-small);
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.account-action:hover:not(:disabled) {
+  background: var(--button-subtle);
+}
+.account-action svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 #logout-error {
+  padding: 0 var(--gap-large) var(--gap-medium);
   color: var(--error);
 }
 .account-icon {
@@ -890,10 +946,13 @@ dialog p {
     grid-area: 1 / 3;
     justify-self: end;
   }
-  .account {
+  #account-link {
     width: var(--control-height);
     padding: 0;
     justify-content: center;
+  }
+  .account-menu summary {
+    padding-inline: var(--gap-medium);
   }
   .account-text {
     display: none;

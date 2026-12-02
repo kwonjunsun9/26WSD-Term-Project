@@ -18,13 +18,39 @@
           <span class="account-icon" aria-hidden="true"></span><span class="account-text">로그인</span>
         </a>
         <details id="account-menu" class="account-menu" hidden>
-          <summary class="account login utility utility-link" aria-label="내 팀 및 계정"><span class="account-icon" aria-hidden="true"></span><span class="account-text">내 팀</span></summary>
-          <div class="account-panel">
-            <p id="display-name"></p>
-            <a class="utility login utility-link" href="/teams">내 팀</a>
-            <button id="logout" class="utility login" type="button">로그아웃</button>
+          <summary class="account login utility utility-link" aria-label="My 계정 메뉴">
+            <span class="account-icon" aria-hidden="true"></span><span lang="en">My</span>
+          </summary>
+          <section class="account-panel" aria-label="계정 메뉴">
+            <div class="account-profile">
+              <span class="account-avatar" aria-hidden="true"><span class="account-icon"></span></span>
+              <div class="account-identity">
+                <p id="display-name"></p>
+                <p id="account-username"></p>
+              </div>
+            </div>
+            <ul class="account-actions">
+              <li>
+                <button class="account-action" type="button" data-dialog="roulette" aria-haspopup="dialog">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18M18 3c-2 2-3 5-3 9h4m0-9v18"></path></svg>
+                  식사 메뉴
+                </button>
+              </li>
+              <li>
+                <a class="account-action" href="/teams">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"></circle><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-16a3 3 0 0 1 0 6m1 4a4 4 0 0 1 3 4v2"></path></svg>
+                  팀 관리
+                </a>
+              </li>
+              <li>
+                <button id="logout" class="account-action" type="button">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5m-3-12 4 4-4 4m4-4H4"></path></svg>
+                  로그아웃
+                </button>
+              </li>
+            </ul>
             <p id="logout-error" role="alert" hidden></p>
-          </div>
+          </section>
         </details>
         <button id="theme" class="theme utility" type="button" aria-label="다크 모드" aria-pressed="false"><span class="theme-icon" aria-hidden="true"></span></button>
       </div>
