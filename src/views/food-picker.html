@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>뭐 먹지? | DO Eat</title>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/home.css">
+  <link rel="stylesheet" href="/food-picker.css">
+  <script type="module" src="/food-picker.js"></script>
+</head>
+<body class="food-picker-page">
+<!-- site-header -->
+  <main id="food-picker">
+    <div class="page-intro">
+      <h1>뭐 먹지<span>?</span></h1>
+      <p>먹고 싶은 메뉴를 담고, 룰렛으로 오늘의 한 끼를 골라요.</p>
+    </div>
+
+    <noscript>룰렛을 사용하려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
+
+    <div class="picker-layout">
+      <section class="candidate-panel" aria-labelledby="food-picker-catalog">
+        <h2 id="food-picker-catalog">메뉴 목록</h2>
+        <div class="catalog-filters">
+          <div class="filter-group">
+            <span id="food-picker-occasion-label">상황</span>
+            <div class="filter-set" data-filter="occasion" role="group" aria-labelledby="food-picker-occasion-label"></div>
+          </div>
+          <div class="filter-group">
+            <span id="food-picker-cuisine-label">음식 종류</span>
+            <div class="filter-set" data-filter="cuisine" role="group" aria-labelledby="food-picker-cuisine-label"></div>
+          </div>
+        </div>
+        <div class="catalog-toolbar">
+          <span class="catalog-count" aria-live="polite"></span>
+          <button class="bulk-add" type="button" aria-disabled="true">
+            <span>랜덤 담기</span>
+          </button>
+        </div>
+        <div class="candidate-list" role="group" aria-label="메뉴 목록"></div>
+        <p class="catalog-empty" hidden>이 조건에 맞는 메뉴가 없어요.</p>
+        <button class="more-button" type="button" hidden>메뉴 더 보기</button>
+      </section>
+
+      <div class="wheel-column">
+        <section class="wheel-panel" aria-label="내 룰렛">
+          <div class="wheel-stage" aria-hidden="true">
+            <div class="wheel-rim"><div class="wheel-disc"></div></div>
+            <div class="wheel-empty">
+              <span>먹고 싶은 메뉴를 담아주세요</span>
+            </div>
+            <div class="wheel-hub"></div>
+            <div class="wheel-pointer"></div>
+          </div>
+          <div class="wheel-result" role="status" aria-live="polite"></div>
+          <div class="wheel-actions">
+            <button class="spin-button" type="button" aria-disabled="true">
+              <span>룰렛 돌리기</span>
+            </button>
+            <button class="reset-button" type="button" aria-disabled="true">초기화</button>
+          </div>
+          <div class="selected-tray" hidden>
+            <div class="selected-heading">
+              <h3 id="food-picker-selected-title">담은 메뉴</h3>
+              <span class="menu-count" aria-live="polite"><strong>0</strong> / 12</span>
+            </div>
+            <div class="selected-list" role="group" aria-labelledby="food-picker-selected-title"></div>
+          </div>
+        </section>
+        <section class="custom-panel" aria-labelledby="food-picker-custom-title">
+          <h2 id="food-picker-custom-title"><label for="food-picker-menu-name">메뉴 추가</label></h2>
+          <form class="custom-form">
+            <div class="custom-row">
+              <input id="food-picker-menu-name" name="menu" type="text" maxlength="40" autocomplete="off" placeholder="예: 김치찌개" aria-describedby="food-picker-message">
+              <button class="custom-add" type="submit">담기</button>
+            </div>
+            <p class="custom-message" id="food-picker-message" role="alert"></p>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+<!-- site-dialogs -->
+</body>
+</html>

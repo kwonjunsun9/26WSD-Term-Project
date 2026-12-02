@@ -9,9 +9,9 @@ const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const siteHeader = readFileSync(new URL('./views/header.html', import.meta.url), 'utf8').trimEnd();
 const siteDialogs = readFileSync(new URL('./views/dialogs.html', import.meta.url), 'utf8').trimEnd();
 
-function readPage(file) {
+function readPage(file, header = siteHeader) {
   return readFileSync(new URL(file, import.meta.url), 'utf8')
-    .replace('<!-- site-header -->', () => siteHeader)
+    .replace('<!-- site-header -->', () => header)
     .replace('<!-- site-dialogs -->', () => siteDialogs);
 }
 
@@ -20,6 +20,8 @@ export function createApp({ db, secureCookie = process.env.SESSION_COOKIE_SECURE
   app.disable('x-powered-by');
   const homePage = readPage('../public/index.html');
   const workspacePage = readPage('../public/workspace.html');
+  const foodPickerHeader = siteHeader.replace('href="/food-picker"', '$& aria-current="page"');
+  const foodPickerPage = readPage('./views/food-picker.html', foodPickerHeader);
 
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -52,6 +54,7 @@ export function createApp({ db, secureCookie = process.env.SESSION_COOKIE_SECURE
   app.use('/api', sendApiError);
 
   app.get(['/', '/index.html'], (_req, res) => res.send(homePage));
+  app.get('/food-picker', (_req, res) => res.send(foodPickerPage));
   app.get(['/workspace.html', '/login', '/register', '/teams', '/teams/:teamId', '/teams/:teamId/meetings/:meetingId'], (_req, res) => {
     res.set('Cache-Control', 'no-store');
     res.send(workspacePage);

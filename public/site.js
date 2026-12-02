@@ -25,14 +25,13 @@ addEventListener('pageshow', (event) => {
   if (event.persisted) location.reload();
 });
 
-const roulette = document.querySelector('#roulette-dialog');
-const wheel = roulette.querySelector('.disk');
-const dishes = wheel.querySelectorAll('.dish');
-const spin = document.querySelector('#spin');
-const result = document.querySelector('#result');
-let rotation = 0;
 for (const link of [accountLink, teamNotice?.querySelector('a'), teamLogin, meetingsLogin]) {
   if (link) link.href = withInvite('/login', incomingInvite);
+}
+if (incomingInvite) {
+  for (const link of document.querySelectorAll('a[href="/food-picker"], .header-wordmark')) {
+    link.href = withInvite(link.getAttribute('href'), incomingInvite);
+  }
 }
 
 export const session = api('/me');
@@ -98,27 +97,6 @@ document.addEventListener('keydown', (event) => {
     showTeamNotice(false);
     noticeTrigger.focus({ preventScroll: true });
   }
-});
-
-for (const button of document.querySelectorAll('[data-dialog="roulette"]')) {
-  button.addEventListener('click', () => {
-    if (accountMenu.contains(button)) {
-      accountMenu.open = false;
-      accountSummary.focus({ preventScroll: true });
-    }
-    roulette.showModal();
-  });
-}
-spin.addEventListener('click', () => {
-  spin.disabled = true;
-  const choice = Math.floor(Math.random() * dishes.length);
-  const offset = (360 - choice * 360 / dishes.length) % 360;
-  rotation += 1080 + (offset - rotation % 360 + 360) % 360;
-  wheel.style.transform = `rotate(${rotation}deg)`;
-  setTimeout(() => {
-    result.textContent = `오늘의 메뉴는 ${dishes[choice].textContent}!`;
-    spin.disabled = false;
-  }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1400);
 });
 
 function showMeetingsError(error) {

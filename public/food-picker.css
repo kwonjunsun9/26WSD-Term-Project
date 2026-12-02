@@ -1,0 +1,527 @@
+#food-picker {
+  --accent-ink: light-dark(#186551, #a8eed9);
+  --picked: color-mix(in srgb, var(--home-accent) 14%, var(--surface));
+  --picked-border: color-mix(in srgb, var(--home-accent) 46%, var(--surface));
+  --wheel-edge: color-mix(in srgb, var(--home-accent) 25%, var(--line));
+  --pointer: light-dark(#215445, #a7f0d9);
+  --slot-ink: light-dark(#203a30, #f0faf5);
+  --slot-a: light-dark(#9be2ca, #2c6a56);
+  --slot-b: light-dark(#e6f4d3, #526b47);
+  --slot-c: light-dark(#c5e9dc, #365b4e);
+  --slot-d: light-dark(#f5e6bd, #685b38);
+  --slot-e: light-dark(#a9dcc3, #3b7057);
+  --slot-f: light-dark(#f3dfd3, #715445);
+  word-break: keep-all;
+  width: min(100%, 1040px);
+  margin: 0 auto;
+  padding: clamp(27px, 4vw, 46px) clamp(16px, 4vw, 42px) clamp(24px, 4vw, 44px);
+}
+#food-picker :is(h1, h2, h3, p) {
+  margin: 0;
+}
+
+#food-picker .page-intro {
+  margin-bottom: clamp(19px, 3vw, 29px);
+}
+#food-picker h1 {
+  font-size: clamp(36px, 5.4vw, 58px);
+  line-height: 1.14;
+  font-weight: 800;
+  letter-spacing: -.07em;
+  text-align: start;
+}
+#food-picker h1 span {
+  color: var(--accent-ink);
+}
+#food-picker .page-intro p {
+  margin-top: 9px;
+  color: var(--muted);
+}
+#food-picker .picker-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
+  align-items: start;
+  gap: clamp(14px, 2.5vw, 25px);
+}
+#food-picker .wheel-column {
+  display: grid;
+  gap: clamp(16px, 2.5vw, 25px);
+  min-width: 0;
+}
+#food-picker :is(.candidate-panel, .custom-panel) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 23px;
+  min-width: 0;
+  padding: clamp(15px, 2.55vw, 27px);
+}
+#food-picker .candidate-panel {
+  container: catalog / inline-size;
+}
+#food-picker .custom-panel {
+  display: grid;
+  gap: 11px;
+}
+#food-picker .catalog-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#food-picker h2 {
+  font-size: clamp(18px, 2.4vw, 23px);
+  font-weight: 800;
+  letter-spacing: -.045em;
+}
+#food-picker .catalog-count {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+#food-picker .catalog-toolbar {
+  margin-bottom: 10px;
+}
+#food-picker .bulk-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 11px;
+  border: 1px solid var(--picked-border);
+  border-radius: 9px;
+  background: var(--picked);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+#food-picker .bulk-add:hover:not([aria-disabled="true"]) {
+  border-color: var(--accent-ink);
+}
+#food-picker .bulk-add[aria-disabled="true"] {
+  opacity: .62;
+}
+#food-picker .menu-count {
+  flex: none;
+  border-radius: 99px;
+  padding: 5px 10px;
+  color: var(--accent-ink);
+  background: var(--picked);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#food-picker .catalog-filters {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--line);
+}
+#food-picker .filter-group {
+  display: grid;
+  gap: 6px;
+}
+#food-picker .filter-group > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+#food-picker .filter-set {
+  display: grid;
+  gap: 6px;
+}
+#food-picker :is(.filter-row, .selected-list) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#food-picker .filter-chip {
+  min-height: 32px;
+  padding: 4px clamp(7px, .9vw, 10px);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+#food-picker .filter-chip[aria-pressed="true"] {
+  background: var(--picked);
+  border-color: var(--picked-border);
+  color: var(--accent-ink);
+}
+#food-picker .filter-clear {
+  display: none;
+  margin-inline-start: 4px;
+}
+#food-picker .filter-chip[aria-pressed="true"] .filter-clear {
+  display: inline;
+}
+#food-picker [data-filter="occasion"] .filter-chip[aria-pressed="true"] {
+  background: var(--home-accent);
+  border-color: var(--home-accent);
+  color: var(--home-accent-ink);
+}
+#food-picker .hash {
+  margin-inline-end: 2px;
+  font-weight: 600;
+}
+#food-picker .filter-chip:hover {
+  border-color: var(--accent-ink);
+}
+#food-picker .candidate-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#food-picker .menu-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 45px;
+  padding: 6px clamp(6px, 1.1vw, 12px);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: clamp(12px, 1.45vw, 14px);
+  font-weight: 700;
+}
+#food-picker .menu-option[aria-pressed="true"] {
+  background: var(--picked);
+  border-color: var(--picked-border);
+}
+#food-picker .menu-option:hover:not([aria-disabled="true"]) {
+  border-color: var(--accent-ink);
+}
+#food-picker .menu-option[aria-disabled="true"] {
+  opacity: .57;
+}
+#food-picker .menu-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+#food-picker .option-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--accent-ink);
+  font-size: 14px;
+  line-height: 1;
+}
+#food-picker .menu-option[aria-pressed="true"] .option-mark {
+  background: var(--home-accent);
+  color: var(--home-accent-ink);
+}
+#food-picker .catalog-empty {
+  padding: 12px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+#food-picker .more-button {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+#food-picker .more-button:hover {
+  background: var(--picked);
+}
+
+#food-picker .wheel-panel {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  padding: 10px 0 0;
+}
+#food-picker .custom-form {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+#food-picker .custom-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+}
+#food-picker .custom-row :is(input, button) {
+  min-height: 44px;
+  border-radius: 10px;
+}
+#food-picker .custom-row input {
+  min-width: 0;
+  padding-inline: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+}
+#food-picker .custom-row input::placeholder {
+  color: var(--muted);
+}
+#food-picker .custom-row input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+#food-picker .custom-add {
+  padding-inline: 14px;
+  border: 1px solid var(--picked-border);
+  background: var(--surface);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 800;
+}
+#food-picker .custom-add:hover:not([aria-disabled="true"]) {
+  background: var(--picked);
+}
+#food-picker .custom-add[aria-disabled="true"] {
+  opacity: .57;
+}
+#food-picker .custom-message {
+  color: var(--error);
+  font-size: 12px;
+}
+#food-picker .custom-message:empty {
+  position: absolute;
+}
+#food-picker .wheel-stage {
+  position: relative;
+  width: min(100%, 306px);
+  aspect-ratio: 1;
+  margin: 3px 0;
+}
+#food-picker .wheel-rim {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--wheel-edge);
+  border-radius: 50%;
+  box-shadow: 0 9px 20px var(--wheel-shadow);
+}
+#food-picker .wheel-disc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--picked);
+}
+#food-picker .wheel-empty {
+  position: absolute;
+  inset: 14%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 9px;
+  border: 1px dashed var(--picked-border);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+#food-picker .wheel-label {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  transform: translate(-50%, -50%) rotate(var(--angle));
+  color: var(--slot-ink);
+  font-size: clamp(12px, 1.55vw, 16px);
+  font-weight: 800;
+  max-inline-size: 26%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#food-picker .wheel-hub {
+  position: absolute;
+  inset: 42.5%;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--wheel-edge);
+  border-radius: 50%;
+  box-shadow: 0 2px 8px var(--wheel-shadow);
+}
+#food-picker .wheel-hub::after {
+  content: "";
+  width: 32%;
+  aspect-ratio: 1;
+  background: var(--home-accent);
+  border-radius: 50%;
+}
+#food-picker .wheel-pointer {
+  position: absolute;
+  top: -6px;
+  left: calc(50% - 14px);
+  width: 28px;
+  height: 29px;
+  background: var(--pointer);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+#food-picker .wheel-result {
+  max-width: 100%;
+  color: var(--accent-ink);
+  font-size: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#food-picker .wheel-result:empty {
+  position: absolute;
+}
+#food-picker .wheel-result strong {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 800;
+}
+#food-picker .wheel-actions {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+}
+#food-picker .spin-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  width: min(100%, 210px);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--home-accent);
+  color: var(--home-accent-ink);
+  font-weight: 800;
+}
+#food-picker .spin-button:hover:not([aria-disabled="true"]) {
+  border-color: var(--accent-ink);
+}
+#food-picker .spin-button[aria-disabled="true"] {
+  opacity: .62;
+}
+#food-picker .reset-button {
+  width: min(100%, 210px);
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 1px solid var(--picked-border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+#food-picker .reset-button:hover:not([aria-disabled="true"]) {
+  background: var(--picked);
+  border-color: var(--picked-border);
+}
+#food-picker .reset-button[aria-disabled="true"] {
+  border-color: var(--line);
+  color: var(--muted);
+  opacity: .72;
+}
+#food-picker .selected-tray {
+  width: 100%;
+  border-top: 1px solid var(--wheel-edge);
+  padding-top: 12px;
+}
+#food-picker .selected-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+#food-picker .selected-heading h3 {
+  font-size: 13px;
+  font-weight: 800;
+}
+#food-picker .selected-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 31px;
+  padding: 4px 9px;
+  border: 1px solid var(--picked-border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+#food-picker .selected-chip .chip-remove {
+  flex: none;
+  color: var(--accent-ink);
+  font-size: 14px;
+  line-height: 1;
+}
+#food-picker .selected-chip:hover:not([aria-disabled="true"]) {
+  border-color: var(--accent-ink);
+}
+@media (pointer: coarse) {
+  #food-picker :is(.filter-chip, .selected-chip, .more-button, .bulk-add, .reset-button) {
+    min-height: 44px;
+  }
+}
+
+@container catalog (max-width: 370px) {
+  #food-picker .filter-row {
+    gap: 4px;
+  }
+  #food-picker .filter-chip {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  #food-picker .filter-chip[aria-pressed="true"] .filter-clear {
+    display: none;
+  }
+}
+
+@container catalog (max-width: 320px) {
+  #food-picker .filter-row {
+    gap: 3px;
+  }
+  #food-picker .filter-chip {
+    padding-inline: 2px;
+    font-size: 11.5px;
+  }
+  #food-picker .hash {
+    margin-inline-end: 0;
+  }
+}
+
+@media (max-width: 735px) {
+  #food-picker .picker-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #food-picker .catalog-filters {
+    margin: 13px 0;
+    padding-bottom: 13px;
+  }
+  #food-picker .candidate-list {
+    gap: 6px;
+  }
+  #food-picker .menu-option {
+    min-height: 44px;
+  }
+  #food-picker .wheel-stage {
+    width: min(100%, 300px);
+  }
+}

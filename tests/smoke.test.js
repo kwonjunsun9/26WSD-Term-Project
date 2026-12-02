@@ -27,19 +27,32 @@ test('화면마다 공통 상단바가 표시되고 상태 API가 같은 서버�
   assert.match(markup, /<dialog id="about-dialog"/);
   assert.match(markup, /<a class="hero-title-link" href="\/">DO Eat<span>\?<\/span><\/a>/);
   assert.match(markup, /id="invite-form"/);
-  assert.match(markup, /id="roulette-dialog"/);
+  assert.match(markup, /<a class="action primary" href="\/food-picker">뭐 먹지\?<\/a>/);
+  assert.doesNotMatch(markup, /id="roulette-dialog"/);
 
   const header = markup.match(/<header class="masthead">[\s\S]*?<\/header>/)[0];
+  assert.match(header, /<a class="nav-item" href="\/food-picker">[\s\S]*?뭐 먹지\?/);
+  assert.match(header, /<a class="account-action" href="\/food-picker">[\s\S]*?식사 메뉴/);
   for (const path of ['/login', '/register', '/teams', '/teams/1', '/teams/1/meetings/1']) {
     const response = await fetch(baseUrl + path);
     assert.equal(response.status, 200, path);
     const page = await response.text();
     assert.ok(page.includes(header), path);
     assert.match(page, /id="meetings-dialog"/);
-    assert.match(page, /id="roulette-dialog"/);
+    assert.doesNotMatch(page, /id="roulette-dialog"/);
   }
 
-  for (const path of ['/home.css', '/home.js', '/site.js', '/theme.js', '/fonts/KakaoBigSans-Regular.woff2']) {
+  const foodPicker = await fetch(`${baseUrl}/food-picker`);
+  assert.equal(foodPicker.status, 200);
+  const foodPage = await foodPicker.text();
+  assert.match(foodPage, /<a class="nav-item" href="\/food-picker" aria-current="page">/);
+  assert.match(foodPage, /<main id="food-picker">/);
+  assert.match(foodPage, /룰렛 돌리기/);
+  assert.match(foodPage, /placeholder="예: 김치찌개"/);
+  assert.match(foodPage, /id="meetings-dialog"/);
+  assert.doesNotMatch(foodPage, /id="roulette-dialog"/);
+
+  for (const path of ['/home.css', '/home.js', '/site.js', '/theme.js', '/fonts/KakaoBigSans-Regular.woff2', '/food-picker.css', '/food-picker.js', '/food-picker-menus.js']) {
     const asset = await fetch(`${baseUrl}${path}`);
     assert.equal(asset.status, 200, path);
     assert.ok((await asset.arrayBuffer()).byteLength > 0, path);
