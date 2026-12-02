@@ -44,7 +44,7 @@ flowchart LR
 
 팀장이 공유한 링크를 열면 홈에 초대 코드가 채워진다. 로그인이나 회원가입을 거쳐도 코드를 유지한다. 사용자가 **참여하기**를 누르면 기존 팀 가입 API가 해당 코드를 확인한다.
 
-식당 검색은 식사 룰렛 결과에서 사용자가 버튼을 눌렀을 때 위치 권한을 요청한다. 동의하면 당시 좌표와 메뉴로 반경 2km 이내를 검색하고 이름·거리·주소·지도 링크를 거리순으로 표시한다. 카카오 로컬 API 연동을 검토하며, 연동 시 API 키는 서버에 두고 위치는 검색 요청에만 사용한다. 권한 거부나 검색 결과가 없는 경우에도 룰렛 결과를 유지하고 상태를 표시한다. 배포에서는 HTTPS에서 위치 기능을 확인한다. [카카오 로컬 API](https://developers.kakao.com/docs/ko/local/dev-guide#search-by-keyword)
+식사 룰렛의 **주변 맛집 찾기**는 추첨 메뉴를 카카오맵 검색 링크에 전달하고 새 탭에서 연다. 위치가 필요한 사용자는 카카오맵의 현재 위치 기능을 이용한다. [카카오맵 검색 링크 가이드](https://apis.map.kakao.com/web/guide/#searchurl)
 
 ## ERD
 
@@ -205,7 +205,6 @@ stateDiagram-v2
 | 3 | `POST {meal}/finalize-random`, `POST {meal}/finalize-vote` | 제출 후보에서 추첨하거나 최다 득표 후보를 확정한다. 동률을 확정할 때는 `candidateId`가 필요하다. |
 | 4 | `GET /api/meetings/:meetingId/time-options`, `POST /api/meetings/:meetingId/time-options`, `PUT /api/meetings/:meetingId/time-votes`, `POST /api/meetings/:meetingId/finalize-time` | 시간 후보 조회·등록, 본인의 시간 투표 목록 저장, 시간 확정. |
 | 4 | `POST /api/meetings/:meetingId/minutes`, `PATCH /api/meetings/:meetingId/minutes/:minutesId`, `DELETE /api/meetings/:meetingId/minutes/:minutesId` | 회의록 등록 및 본인 회의록 수정·삭제. 확정 시간과 회의록은 회의 상세 조회에 포함한다. |
-| 식당 검색 | `POST /api/restaurants/search` | 룰렛 결과와 현재 좌표로 주변 식당을 검색한다. |
 
 4단계의 시간·회의록 API에도 팀 소속과 회의 관계 검사를 적용한다. 팀 응답의 초대 코드는 팀장에게만 포함한다.
 

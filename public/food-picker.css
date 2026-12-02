@@ -593,7 +593,7 @@
   gap: clamp(12px, 2vw, 16px);
   margin-block-start: 30px;
 }
-#food-picker .result-actions button {
+#food-picker .result-actions :is(a, button) {
   min-block-size: 52px;
   padding: 8px 12px;
   border: 1px solid var(--line);
@@ -602,10 +602,13 @@
   color: var(--ink);
   font-weight: 700;
 }
-#food-picker .result-actions button:hover {
+#food-picker .result-actions :is(a, button):hover {
   background: var(--picked);
 }
 #food-picker .result-actions .result-find {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
   border-color: var(--home-accent);
   background: var(--home-accent);
   color: var(--home-accent-ink);
@@ -616,13 +619,6 @@
 #food-picker .result-actions .result-reroll {
   border-color: var(--picked-border);
   color: var(--accent-ink);
-}
-#food-picker .result-restaurant-status {
-  color: var(--muted);
-  font-size: 13px;
-}
-#food-picker .result-restaurant-status:empty {
-  position: absolute;
 }
 #food-picker .dialog-header {
   display: grid;

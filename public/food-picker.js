@@ -33,7 +33,6 @@ const result = root.querySelector('.wheel-result');
 const resultDialog = root.querySelector('.result-dialog');
 const resultDish = resultDialog.querySelector('.result-dish');
 const findRestaurants = resultDialog.querySelector('.result-find');
-const restaurantStatus = resultDialog.querySelector('.result-restaurant-status');
 const reroll = resultDialog.querySelector('.result-reroll');
 const returnFromResult = resultDialog.querySelector('.result-return');
 const spin = root.querySelector('.spin-button');
@@ -414,15 +413,11 @@ async function spinWheel() {
 
   if (menuDialog.open) menuDialog.close();
   resultDish.textContent = winner.name;
-  restaurantStatus.textContent = '';
+  findRestaurants.href = `https://map.kakao.com/link/search/${encodeURIComponent(winner.name)}`;
   resultDialog.showModal();
 }
 
 spin.addEventListener('click', spinWheel);
-
-findRestaurants.addEventListener('click', () => {
-  restaurantStatus.textContent = '지도 검색 연결 예정';
-});
 
 reroll.addEventListener('click', () => {
   resultDialog.close();

@@ -8,6 +8,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const theme = document.querySelector('#theme');
+    if (!theme) return;
     theme.setAttribute('aria-pressed', String(root.hasAttribute('data-dark')));
     theme.addEventListener('click', () => {
       const dark = root.toggleAttribute('data-dark');
