@@ -30,6 +30,12 @@ const wheelEmpty = root.querySelector('.wheel-empty');
 const hub = root.querySelector('.wheel-hub');
 const pointer = root.querySelector('.wheel-pointer');
 const result = root.querySelector('.wheel-result');
+const resultDialog = root.querySelector('.result-dialog');
+const resultDish = resultDialog.querySelector('.result-dish');
+const findRestaurants = resultDialog.querySelector('.result-find');
+const restaurantStatus = resultDialog.querySelector('.result-restaurant-status');
+const reroll = resultDialog.querySelector('.result-reroll');
+const returnFromResult = resultDialog.querySelector('.result-return');
 const spin = root.querySelector('.spin-button');
 const spinText = spin.querySelector('span');
 const reset = root.querySelector('.reset-button');
@@ -377,7 +383,7 @@ reset.addEventListener('click', () => {
   setSelected([]);
 });
 
-spin.addEventListener('click', async () => {
+async function spinWheel() {
   if (spinning || selected.length === 0) return;
   const index = Math.floor(Math.random() * selected.length);
   const target = angleUnderPointer(index);
@@ -405,6 +411,29 @@ spin.addEventListener('click', async () => {
   spinning = false;
   updateMenuOptions();
   renderStatus();
+
+  if (menuDialog.open) menuDialog.close();
+  resultDish.textContent = winner.name;
+  restaurantStatus.textContent = '';
+  resultDialog.showModal();
+}
+
+spin.addEventListener('click', spinWheel);
+
+findRestaurants.addEventListener('click', () => {
+  restaurantStatus.textContent = '지도 검색 연결 예정';
+});
+
+reroll.addEventListener('click', () => {
+  resultDialog.close();
+  spin.scrollIntoView({ block: 'nearest' });
+  spinWheel();
+});
+
+returnFromResult.addEventListener('click', () => resultDialog.close());
+
+resultDialog.addEventListener('close', () => {
+  if (!spinning && !resultDialog.open) spin.focus({ preventScroll: true });
 });
 
 renderCatalog();
