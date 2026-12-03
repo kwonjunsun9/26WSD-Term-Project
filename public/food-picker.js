@@ -27,6 +27,8 @@ const dialogEmpty = menuDialog.querySelector('.dialog-empty');
 const dialogList = menuDialog.querySelector('.dialog-menu-list');
 const dialogScroll = menuDialog.querySelector('.dialog-scroll');
 const selectedList = root.querySelector('.selected-list');
+const selectedEmpty = root.querySelector('.selected-empty');
+const selectedClear = root.querySelector('.selected-clear');
 const count = root.querySelector('.menu-count strong');
 const disc = root.querySelector('.wheel-disc');
 const wheelEmpty = root.querySelector('.wheel-empty');
@@ -148,6 +150,9 @@ function updateMenuOptions() {
 }
 
 function renderSelected() {
+  const empty = selected.length === 0;
+  selectedList.hidden = empty;
+  selectedEmpty.hidden = !empty;
   selectedList.classList.toggle('has-custom-menu', selected.some((menu) => !menus.includes(menu)));
   const buttons = selected.map((menu, index) => {
     const button = document.createElement('button');
@@ -294,6 +299,7 @@ function renderStatus() {
   const disabled = String(spinning || selected.length === 0);
   spin.setAttribute('aria-disabled', disabled);
   reset.setAttribute('aria-disabled', disabled);
+  selectedClear.setAttribute('aria-disabled', disabled);
   spinText.textContent = spinning ? '돌리는 중…' : '룰렛 돌리기';
   if (spinning) {
     result.textContent = '메뉴를 뽑고 있어요.';
@@ -393,6 +399,10 @@ reset.addEventListener('click', () => {
   if (spinning || selected.length === 0) return;
   customForm.reset();
   setSelected([]);
+});
+
+selectedClear.addEventListener('click', () => {
+  if (!spinning && selected.length) setSelected([]);
 });
 
 function kakaoSearchUrl(name) {

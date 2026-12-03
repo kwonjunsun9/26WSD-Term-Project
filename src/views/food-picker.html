@@ -63,10 +63,14 @@
           <div class="wheel-result" role="status" aria-live="polite"></div>
           <div class="selected-tray">
             <div class="selected-heading">
-              <h3 id="food-picker-selected-title">담은 메뉴</h3>
-              <span class="menu-count" aria-live="polite"><strong>0</strong>/12</span>
+              <div class="selected-summary">
+                <h3 id="food-picker-selected-title">담은 메뉴</h3>
+                <span class="menu-count" aria-live="polite"><strong>0</strong>/12</span>
+              </div>
+              <button class="selected-clear" type="button" aria-label="담은 메뉴 전체 삭제" aria-disabled="true">전체 삭제</button>
             </div>
-            <div class="selected-list" role="group" aria-labelledby="food-picker-selected-title"></div>
+            <div class="selected-list" role="group" aria-labelledby="food-picker-selected-title" hidden></div>
+            <p class="selected-empty">담은 메뉴가 없습니다.</p>
           </div>
         </section>
         <section class="custom-panel" aria-labelledby="food-picker-custom-title">

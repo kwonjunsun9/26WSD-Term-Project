@@ -48,7 +48,8 @@ test('화면마다 공통 상단바가 표시되고 상태 API가 같은 서버�
   assert.match(foodPage, /<a class="nav-item" href="\/food-picker" aria-current="page">/);
   assert.match(foodPage, /<main id="food-picker">/);
   assert.match(foodPage, /룰렛 돌리기/);
-  assert.match(foodPage, /<div class="selected-tray">\s*<div class="selected-heading">\s*<h3[^>]*>담은 메뉴<\/h3>\s*<span class="menu-count" aria-live="polite"><strong>0<\/strong>\/12<\/span>/);
+  assert.match(foodPage, /<div class="selected-summary">\s*<h3[^>]*>담은 메뉴<\/h3>\s*<span class="menu-count" aria-live="polite"><strong>0<\/strong>\/12<\/span>/);
+  assert.match(foodPage, /<p class="selected-empty">담은 메뉴가 없습니다\.<\/p>/);
   assert.match(foodPage, /placeholder="예: 김치찌개"/);
   assert.match(foodPage, /id="meetings-dialog"/);
   assert.doesNotMatch(foodPage, /id="roulette-dialog"/);

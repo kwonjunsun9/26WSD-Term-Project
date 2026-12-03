@@ -152,28 +152,25 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-#food-picker :is(.filter-chip, .selected-chip, .recent-chip) {
-  background: light-dark(#f3f4f6, var(--chip-background-dark));
-}
 #food-picker .filter-chip {
-  --chip-background-dark: var(--bg);
   min-height: 32px;
   padding: 4px clamp(7px, .9vw, 10px);
   border: 1px solid var(--line);
   border-radius: 999px;
+  background: light-dark(#f3f4f6, var(--bg));
   color: var(--muted);
   font-size: 13px;
   font-weight: 700;
 }
 #food-picker .filter-chip[aria-pressed="true"] {
-  --chip-background-dark: var(--picked);
-  border-color: light-dark(var(--accent-ink), var(--picked-border));
+  background: var(--picked);
+  border-color: var(--picked-border);
   color: var(--accent-ink);
 }
 #food-picker [data-filter="occasion"] .filter-chip[aria-pressed="true"] {
-  --chip-background-dark: var(--home-accent);
-  border-color: light-dark(var(--accent-ink), var(--home-accent));
-  color: light-dark(var(--accent-ink), var(--home-accent-ink));
+  background: var(--home-accent);
+  border-color: var(--home-accent);
+  color: var(--home-accent-ink);
 }
 #food-picker .hash {
   margin-inline-end: 2px;
@@ -507,6 +504,8 @@
   opacity: .72;
 }
 #food-picker .selected-tray {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   border-top: 1px solid var(--wheel-edge);
   padding-top: 12px;
@@ -517,6 +516,11 @@
   justify-content: space-between;
   gap: 6px;
   margin-bottom: 6px;
+}
+#food-picker .selected-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 #food-picker .selected-heading h3 {
   font-size: 13px;
@@ -531,8 +535,16 @@
   max-block-size: var(--custom-selection-height);
   overflow-y: auto;
 }
+#food-picker .selected-empty {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-block-size: 55px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
 #food-picker :is(.selected-chip, .recent-chip) {
-  --chip-background-dark: var(--surface);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -541,6 +553,7 @@
   padding: 4px 9px;
   border: 1px solid var(--picked-border);
   border-radius: 999px;
+  background: var(--surface);
   color: var(--ink);
   font-size: 12px;
   font-weight: 700;
@@ -567,7 +580,7 @@
   justify-content: space-between;
   gap: 12px;
 }
-#food-picker .recent-clear {
+#food-picker :is(.selected-clear, .recent-clear) {
   min-height: 36px;
   padding: 5px 12px;
   border: 1px solid var(--line);
@@ -578,7 +591,7 @@
   font-weight: 700;
   white-space: nowrap;
 }
-#food-picker .recent-clear[aria-disabled="true"] {
+#food-picker :is(.selected-clear, .recent-clear)[aria-disabled="true"] {
   color: var(--muted);
   opacity: .65;
   cursor: default;
@@ -602,8 +615,8 @@
   font-size: 14px;
 }
 #food-picker .recent-chip[aria-expanded="true"] {
-  --chip-background-dark: var(--picked);
   border-color: var(--accent-ink);
+  background: light-dark(var(--surface), var(--picked));
 }
 #food-picker .recent-chevron {
   flex: none;
@@ -654,6 +667,7 @@
   font-weight: 700;
 }
 #food-picker .recent-popover .result-actions {
+  grid-auto-rows: 1fr;
   margin-block-start: 14px;
   gap: 12px;
 }
@@ -662,10 +676,17 @@
   padding-block: 6px;
   font-size: 13px;
 }
+#food-picker .recent-popover :is(.result-find, .recent-delete):focus-visible {
+  outline-offset: -3px;
+}
+#food-picker .recent-popover .result-find:focus-visible {
+  outline-color: var(--home-accent-ink);
+}
 #food-picker .recent-popover .recent-delete {
   color: var(--error);
 }
-#food-picker :is(.recent-clear:not([aria-disabled="true"]), .recent-popover .recent-delete):hover {
+#food-picker :is(.selected-clear, .recent-clear):hover:not([aria-disabled="true"]),
+#food-picker .recent-popover .recent-delete:hover {
   background: color-mix(in srgb, var(--error) 8%, var(--surface));
 }
 
@@ -858,7 +879,7 @@
   #food-picker :is(.filter-chip, .selected-chip, .more-button, .random-add, .reset-button, .dialog-close) {
     min-height: 44px;
   }
-  #food-picker :is(.recent-clear, .recent-list .recent-chip) {
+  #food-picker :is(.selected-clear, .recent-clear, .recent-list .recent-chip) {
     min-height: 44px;
   }
   #food-picker .dialog-close {
