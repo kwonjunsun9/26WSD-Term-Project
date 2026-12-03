@@ -287,7 +287,7 @@ function renderStatus() {
   } else if (winner) {
     const name = document.createElement('strong');
     name.textContent = winner.name;
-    result.replaceChildren('오늘의 메뉴 · ', name);
+    result.replaceChildren('오늘의 메뉴는 ', name, ' 입니다!');
   } else {
     result.textContent = '';
   }
