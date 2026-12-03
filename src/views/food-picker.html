@@ -81,6 +81,21 @@
         </section>
       </div>
     </div>
+    <section class="recent-panel" aria-labelledby="food-picker-recent-title">
+      <div class="recent-heading">
+        <h2 id="food-picker-recent-title">최근 메뉴</h2>
+        <button class="recent-clear" type="button" aria-disabled="true">전체 삭제</button>
+      </div>
+      <ul class="recent-list" hidden></ul>
+      <p class="recent-empty">최근에 선정된 메뉴가 없습니다.</p>
+      <div class="recent-popover" id="food-picker-recent-popover" role="dialog" hidden>
+        <p class="recent-date"><span>선정 날짜</span> <time></time></p>
+        <div class="result-actions">
+          <a class="result-find" target="_blank" rel="noopener">주변 맛집 찾기</a>
+          <button class="recent-delete" type="button">삭제</button>
+        </div>
+      </div>
+    </section>
     <dialog class="menu-dialog" id="food-picker-all-menus" aria-labelledby="food-picker-dialog-title">
       <div class="dialog-header">
         <h2 id="food-picker-dialog-title">전체 메뉴</h2>

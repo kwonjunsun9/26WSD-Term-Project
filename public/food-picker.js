@@ -10,6 +10,9 @@ const menuLengthMessage = '최대 8글자 이하의 메뉴를 입력해주세요
 const menuCharacters = new Intl.Segmenter('ko', { granularity: 'grapheme' });
 const toastFadeDuration = 180;
 const palette = ['a', 'b', 'c', 'd', 'e', 'f'];
+const recentMenuLimit = 10;
+const recentMenuStorageKey = 'do-eat-recent-menus';
+const recentDateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeZone: 'Asia/Seoul' });
 const candidateList = root.querySelector('.candidate-list');
 const catalogCount = root.querySelector('.catalog-count');
 const catalogEmpty = root.querySelector('.catalog-empty');
@@ -33,6 +36,14 @@ const result = root.querySelector('.wheel-result');
 const resultDialog = root.querySelector('.result-dialog');
 const resultDish = resultDialog.querySelector('.result-dish');
 const findRestaurants = resultDialog.querySelector('.result-find');
+const recentPanel = root.querySelector('.recent-panel');
+const recentList = recentPanel.querySelector('.recent-list');
+const recentEmpty = recentPanel.querySelector('.recent-empty');
+const recentClear = recentPanel.querySelector('.recent-clear');
+const recentPopover = recentPanel.querySelector('.recent-popover');
+const recentDate = recentPopover.querySelector('time');
+const recentMapLink = recentPopover.querySelector('.result-find');
+const recentDelete = recentPopover.querySelector('.recent-delete');
 const reroll = resultDialog.querySelector('.result-reroll');
 const returnFromResult = resultDialog.querySelector('.result-return');
 const spin = root.querySelector('.spin-button');
@@ -49,6 +60,8 @@ let winner;
 let rotation = 0;
 let spinning = false;
 let toastTimer;
+let recentMenus = readRecentMenus();
+let activeRecentEntry;
 
 const filterButtons = Object.entries(filterRows).flatMap(([key, rows]) => {
   const set = root.querySelector(`[data-filter='${key}']`);
@@ -281,7 +294,7 @@ function renderStatus() {
   const disabled = String(spinning || selected.length === 0);
   spin.setAttribute('aria-disabled', disabled);
   reset.setAttribute('aria-disabled', disabled);
-  spinText.textContent = spinning ? '돌리는 중…' : winner ? '다시 돌리기' : '룰렛 돌리기';
+  spinText.textContent = spinning ? '돌리는 중…' : '룰렛 돌리기';
   if (spinning) {
     result.textContent = '메뉴를 뽑고 있어요.';
   } else if (winner) {
@@ -382,6 +395,146 @@ reset.addEventListener('click', () => {
   setSelected([]);
 });
 
+function kakaoSearchUrl(name) {
+  return `https://map.kakao.com/link/search/${encodeURIComponent(name)}`;
+}
+
+function readRecentMenus() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(recentMenuStorageKey));
+    if (!Array.isArray(stored)) return [];
+    return stored
+      .filter((entry) => typeof entry?.name === 'string' && entry.name.trim()
+        && typeof entry.selectedAt === 'string' && Number.isFinite(Date.parse(entry.selectedAt)))
+      .slice(0, recentMenuLimit);
+  } catch {
+    return [];
+  }
+}
+
+function setRecentMenus(entries) {
+  recentMenus = entries;
+  try {
+    localStorage.setItem(recentMenuStorageKey, JSON.stringify(entries));
+  } catch {
+    // Recent menus still work until the page closes if storage is unavailable.
+  }
+  renderRecentMenus();
+}
+
+function positionRecentPopover() {
+  if (!activeRecentEntry) return;
+  const panel = recentPanel.getBoundingClientRect();
+  const chip = activeRecentEntry.button.getBoundingClientRect();
+  const width = recentPopover.getBoundingClientRect().width;
+  const chipCenter = chip.left - panel.left + chip.width / 2;
+  const left = Math.max(0, Math.min(chipCenter - width / 2, panel.width - width));
+  const arrow = Math.max(12, Math.min(chipCenter - left, width - 12));
+  recentPopover.style.left = `${left}px`;
+  recentPopover.style.bottom = `${panel.bottom - chip.top + 10}px`;
+  recentPopover.style.setProperty('--recent-arrow', `${arrow}px`);
+}
+
+function closeRecentPopover(restoreFocus = false) {
+  if (!activeRecentEntry) return;
+  const { button } = activeRecentEntry;
+  activeRecentEntry = undefined;
+  button.setAttribute('aria-expanded', 'false');
+  recentPopover.hidden = true;
+  if (restoreFocus) button.focus({ preventScroll: true });
+}
+
+function renderRecentMenus() {
+  closeRecentPopover();
+  const items = recentMenus.map(({ name, selectedAt }, index) => {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'recent-chip';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-controls', recentPopover.id);
+    button.setAttribute('aria-expanded', 'false');
+    const label = document.createElement('span');
+    label.className = 'menu-name';
+    label.textContent = name;
+    const chevron = document.createElement('span');
+    chevron.className = 'recent-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.textContent = '›';
+    button.append(label, chevron);
+    button.addEventListener('click', () => {
+      if (activeRecentEntry?.button === button) {
+        closeRecentPopover(true);
+        return;
+      }
+      closeRecentPopover();
+      activeRecentEntry = { button, index };
+      button.setAttribute('aria-expanded', 'true');
+      recentPopover.setAttribute('aria-label', `${name} 선정 정보`);
+      recentDate.dateTime = selectedAt;
+      recentDate.textContent = recentDateFormat.format(new Date(selectedAt));
+      recentMapLink.href = kakaoSearchUrl(name);
+      recentPopover.hidden = false;
+      positionRecentPopover();
+      recentMapLink.focus({ preventScroll: true });
+      recentPopover.scrollIntoView({ block: 'nearest' });
+    });
+    item.append(button);
+    return item;
+  });
+  const empty = items.length === 0;
+  recentList.replaceChildren(...items);
+  recentList.hidden = empty;
+  recentEmpty.hidden = !empty;
+  recentClear.setAttribute('aria-disabled', String(empty));
+}
+
+recentDelete.addEventListener('click', () => {
+  if (!activeRecentEntry) return;
+  const { index } = activeRecentEntry;
+  setRecentMenus(recentMenus.toSpliced(index, 1));
+  const next = recentList.children[Math.min(index, recentMenus.length - 1)]?.firstElementChild;
+  (next ?? recentClear).focus({ preventScroll: true });
+});
+
+recentClear.addEventListener('click', () => {
+  if (recentMenus.length) setRecentMenus([]);
+});
+
+document.addEventListener('click', (event) => {
+  if (activeRecentEntry && !activeRecentEntry.button.contains(event.target) && !recentPopover.contains(event.target)) {
+    closeRecentPopover();
+  }
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && activeRecentEntry) {
+    event.preventDefault();
+    closeRecentPopover(true);
+  }
+});
+
+window.addEventListener('resize', positionRecentPopover);
+window.addEventListener('storage', (event) => {
+  if (event.key !== recentMenuStorageKey && event.key !== null) return;
+  recentMenus = readRecentMenus();
+  renderRecentMenus();
+});
+
+function fitResultDish() {
+  if (!resultDialog.open) return;
+  resultDish.style.removeProperty('font-size');
+  const text = document.createRange();
+  text.selectNodeContents(resultDish);
+  const textWidth = text.getBoundingClientRect().width;
+  const availableWidth = resultDish.clientWidth;
+  if (textWidth <= availableWidth) return;
+  const fontSize = Number.parseFloat(getComputedStyle(resultDish).fontSize);
+  resultDish.style.fontSize = `${Math.floor(fontSize * availableWidth / textWidth)}px`;
+}
+
+window.addEventListener('resize', fitResultDish);
+
 async function spinWheel() {
   if (spinning || selected.length === 0) return;
   const index = Math.floor(Math.random() * selected.length);
@@ -410,11 +563,14 @@ async function spinWheel() {
   spinning = false;
   updateMenuOptions();
   renderStatus();
+  setRecentMenus([{ name: winner.name, selectedAt: new Date().toISOString() }, ...recentMenus].slice(0, recentMenuLimit));
 
   if (menuDialog.open) menuDialog.close();
   resultDish.textContent = winner.name;
-  findRestaurants.href = `https://map.kakao.com/link/search/${encodeURIComponent(winner.name)}`;
+  findRestaurants.href = kakaoSearchUrl(winner.name);
   resultDialog.showModal();
+  fitResultDish();
+  document.fonts.ready.then(fitResultDish);
 }
 
 spin.addEventListener('click', spinWheel);
@@ -433,3 +589,4 @@ resultDialog.addEventListener('close', () => {
 
 renderCatalog();
 renderWheel();
+renderRecentMenus();

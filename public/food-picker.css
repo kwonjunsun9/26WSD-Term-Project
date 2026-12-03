@@ -21,7 +21,7 @@
   margin: 0;
 }
 
-#food-picker :is(.page-intro, .picker-layout) {
+#food-picker :is(.page-intro, .picker-layout, .recent-panel) {
   max-width: 1136px;
   margin-inline: auto;
 }
@@ -152,25 +152,28 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+#food-picker :is(.filter-chip, .selected-chip, .recent-chip) {
+  background: light-dark(#f3f4f6, var(--chip-background-dark));
+}
 #food-picker .filter-chip {
+  --chip-background-dark: var(--bg);
   min-height: 32px;
   padding: 4px clamp(7px, .9vw, 10px);
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--bg);
   color: var(--muted);
   font-size: 13px;
   font-weight: 700;
 }
 #food-picker .filter-chip[aria-pressed="true"] {
-  background: var(--picked);
-  border-color: var(--picked-border);
+  --chip-background-dark: var(--picked);
+  border-color: light-dark(var(--accent-ink), var(--picked-border));
   color: var(--accent-ink);
 }
 #food-picker [data-filter="occasion"] .filter-chip[aria-pressed="true"] {
-  background: var(--home-accent);
-  border-color: var(--home-accent);
-  color: var(--home-accent-ink);
+  --chip-background-dark: var(--home-accent);
+  border-color: light-dark(var(--accent-ink), var(--home-accent));
+  color: light-dark(var(--accent-ink), var(--home-accent-ink));
 }
 #food-picker .hash {
   margin-inline-end: 2px;
@@ -528,7 +531,8 @@
   max-block-size: var(--custom-selection-height);
   overflow-y: auto;
 }
-#food-picker .selected-chip {
+#food-picker :is(.selected-chip, .recent-chip) {
+  --chip-background-dark: var(--surface);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -537,7 +541,6 @@
   padding: 4px 9px;
   border: 1px solid var(--picked-border);
   border-radius: 999px;
-  background: var(--surface);
   color: var(--ink);
   font-size: 12px;
   font-weight: 700;
@@ -548,8 +551,122 @@
   font-size: 14px;
   line-height: 1;
 }
-#food-picker .selected-chip:hover:not([aria-disabled="true"]) {
+#food-picker :is(.selected-chip, .recent-chip):hover:not([aria-disabled="true"]) {
   border-color: var(--accent-ink);
+}
+
+#food-picker .recent-panel {
+  position: relative;
+  margin-block-start: clamp(18px, 2.8vw, 28px);
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--wheel-edge);
+}
+#food-picker .recent-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#food-picker .recent-clear {
+  min-height: 36px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--error);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#food-picker .recent-clear[aria-disabled="true"] {
+  color: var(--muted);
+  opacity: .65;
+  cursor: default;
+}
+#food-picker .recent-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+#food-picker .recent-list > li {
+  min-width: 0;
+  max-width: 100%;
+}
+#food-picker .recent-list .recent-chip {
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+#food-picker .recent-chip[aria-expanded="true"] {
+  --chip-background-dark: var(--picked);
+  border-color: var(--accent-ink);
+}
+#food-picker .recent-chevron {
+  flex: none;
+  color: var(--accent-ink);
+  line-height: 1;
+}
+#food-picker .recent-empty {
+  display: grid;
+  place-items: center;
+  min-block-size: 76px;
+  padding: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+#food-picker .recent-popover {
+  position: absolute;
+  z-index: 2;
+  width: min(230px, 100%);
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 6px 20px var(--wheel-shadow);
+}
+#food-picker .recent-popover::after {
+  position: absolute;
+  bottom: -6px;
+  left: var(--recent-arrow, 50%);
+  width: 10px;
+  height: 10px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  transform: translateX(-50%) rotate(45deg);
+  content: "";
+}
+#food-picker .recent-date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 9px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#food-picker .recent-date time {
+  color: var(--ink);
+  font-weight: 700;
+}
+#food-picker .recent-popover .result-actions {
+  margin-block-start: 14px;
+  gap: 12px;
+}
+#food-picker .recent-popover :is(.result-find, .recent-delete) {
+  min-block-size: 40px;
+  padding-block: 6px;
+  font-size: 13px;
+}
+#food-picker .recent-popover .recent-delete {
+  color: var(--error);
+}
+#food-picker :is(.recent-clear:not([aria-disabled="true"]), .recent-popover .recent-delete):hover {
+  background: color-mix(in srgb, var(--error) 8%, var(--surface));
 }
 
 #food-picker .menu-dialog {
@@ -585,6 +702,7 @@
 }
 #food-picker .result-title {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 7px;
   font-size: clamp(17px, 2.6vw, 21px);
   font-weight: 600;
@@ -597,7 +715,7 @@
   font-weight: 800;
   line-height: 1.13;
   letter-spacing: -.065em;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 #food-picker .result-actions {
   display: grid;
@@ -736,6 +854,9 @@
   #food-picker :is(.filter-chip, .selected-chip, .more-button, .random-add, .reset-button, .dialog-close) {
     min-height: 44px;
   }
+  #food-picker :is(.recent-clear, .recent-list .recent-chip) {
+    min-height: 44px;
+  }
   #food-picker .dialog-close {
     inline-size: 44px;
   }
@@ -771,6 +892,13 @@
   }
   #food-picker .picker-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+  #food-picker .wheel-column {
+    grid-template-rows: auto 1fr;
+    reading-flow: grid-rows;
+  }
+  #food-picker .custom-panel {
+    grid-row: 1;
   }
   #food-picker .catalog-filters {
     margin: 13px 0;

@@ -105,7 +105,8 @@ function renderAuth(mode) {
   }
   bindForm(form, async (data) => {
     await api(`/auth/${mode}`, data);
-    location.assign(incomingInvite ? withInvite('/', incomingInvite) : '/teams');
+    const destination = mode === 'login' || incomingInvite ? '/' : '/teams';
+    location.assign(withInvite(destination, incomingInvite));
   });
 }
 
