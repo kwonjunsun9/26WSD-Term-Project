@@ -689,7 +689,11 @@
   background: light-dark(#17252566, #1014189c);
 }
 #food-picker .result-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   inline-size: min(460px, calc(100% - 32px));
+  block-size: fit-content;
   max-block-size: calc(100% - 24px);
   overflow: auto;
   padding: clamp(22px, 4vw, 38px);
