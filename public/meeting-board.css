@@ -321,6 +321,11 @@
   min-width: 88px;
 }
 
+/* Leaves the last column to the cancel button. */
+.board-form button[type="submit"]:has(+ button) {
+  grid-column: 2;
+}
+
 .board-row small b {
   font-weight: 400;
 }

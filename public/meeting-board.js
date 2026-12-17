@@ -254,7 +254,7 @@ export async function setupBoard(panel, context) {
         return done();
       }));
     const dialog = openDialog(panel, title, errorLine, element('div', 'dialog-actions',
-      button(no, 'secondary', () => dialog.close()), remove));
+      remove, button(no, 'secondary', () => dialog.close())));
   }
 
   function renderPost({ post, comments }) {
@@ -317,7 +317,7 @@ export async function setupBoard(panel, context) {
           summary.focus();
         };
         const form = commentForm({
-          label: '수정 저장', text: comment.body, cancel,
+          label: '저장', text: comment.body, cancel,
           save: (body) => api(url, { body }, 'PATCH'), done: reload,
         });
         row.replaceChildren(saved[0], form);
@@ -344,8 +344,9 @@ export async function setupBoard(panel, context) {
     const errorLine = alertLine();
     const me = context.members.find(({ id }) => id === context.userId);
     const form = element('form', 'board-form', element('b', '', me?.displayName ?? ''), field, counter);
+    form.append(submit);
     if (cancel) form.append(button('취소', 'secondary', cancel));
-    form.append(submit, errorLine);
+    form.append(errorLine);
     const update = () => {
       counter.textContent = `${field.value.length}/500`;
       submit.disabled = !field.value.trim();

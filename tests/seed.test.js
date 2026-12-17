@@ -49,7 +49,7 @@ test('every seeded user follows the signup rules, can log in and has the right r
 
 test('the four meetings are readable and ready to demonstrate', async t => {
   const { request, login, get } = await seededApp(t);
-  const cookie = await login('demoleader');
+  const cookie = await login('testleader01');
   const [team] = (await get('/teams', cookie)).teams;
   assert.equal(readInviteCode(`https://example.com/?invite=${team.inviteCode}`), team.inviteCode);
   const { meetings } = await get(`/teams/${team.id}`, cookie);
@@ -86,7 +86,7 @@ test('the four meetings are readable and ready to demonstrate', async t => {
   assert.equal(CONFIRMED.meal.state, 'COLLECTING');
   assert.equal(CONFIRMED.meal.candidates.length, 3);
   const { posts } = await get(`/teams/${team.id}/posts`, cookie);
-  assert.deepEqual(posts.map(post => post.commentCount), [2, 0]);
+  assert.deepEqual(posts.map(post => post.commentCount), [2, 2]);
   const { post, comments } = await get(`/teams/${team.id}/posts/${posts[0].id}`, cookie);
   assert.equal(post.authorId, CONFIRMED.time.result.finalizedBy);
   assert.equal(comments.length, 2);
@@ -118,10 +118,10 @@ test('a missing or invalid password writes nothing', t => {
 test('an existing account with a demo username is left alone and the seed rolls back', t => {
   const db = openDb(':memory:');
   t.after(() => db.close());
-  db.prepare("INSERT INTO users (username, display_name, password_salt, password_hash) VALUES ('DemoMember2', 'other', 's', 'h')")
+  db.prepare("INSERT INTO users (username, display_name, password_salt, password_hash) VALUES ('TestMember02', 'other', 's', 'h')")
     .run();
   const before = snapshot(db);
-  assert.throws(() => seedDb(db, { password }), /demomember2/);
+  assert.throws(() => seedDb(db, { password }), /testmember02/);
   assert.deepEqual(snapshot(db), before);
 });
 

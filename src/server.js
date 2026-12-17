@@ -18,7 +18,7 @@ const server = app.listen(port, host, (error) => {
     return;
   }
 
-  console.log(`오늘뭐먹지? 접속 주소: http://${host}:${port}/`);
+  console.log(`DO Eat! 접속 주소: http://${host}:${port}/`);
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, () => server.close(() => db.close()));
   }

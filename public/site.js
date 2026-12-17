@@ -37,6 +37,29 @@ document.addEventListener('toggle', ({ target, newState }) => {
   target.focus();
 }, true);
 
+// A tap beside an open dialog closes it. The press must start there too, so selecting text outwards keeps it open.
+let pressedDialog;
+function isOnBackdrop({ target, clientX, clientY }) {
+  if (target.localName !== 'dialog' || !target.open) return false;
+  const { left, right, top, bottom } = target.getBoundingClientRect();
+  return clientX < left || clientX > right || clientY < top || clientY > bottom;
+}
+function closeFromBackdrop(event) {
+  if (!isOnBackdrop(event)) return;
+  // Like Escape, so a dialog that is saving can refuse.
+  if (event.target.dispatchEvent(new Event('cancel', { cancelable: true }))) event.target.close();
+}
+document.addEventListener('pointerdown', (event) => {
+  pressedDialog?.removeEventListener('click', closeFromBackdrop);
+  pressedDialog = isOnBackdrop(event) ? event.target : undefined;
+  // iOS Safari sends clicks only to elements with their own listener, not up to the document.
+  pressedDialog?.addEventListener('click', closeFromBackdrop);
+}, true);
+
+for (const button of document.querySelectorAll('[data-policy]')) {
+  button.addEventListener('click', () => document.getElementById(button.dataset.policy).showModal());
+}
+
 export const session = api('/me');
 const signedIn = session.then(({ user }) => {
   document.querySelector('#display-name').textContent = user.displayName;
@@ -138,7 +161,8 @@ nicknameForm.addEventListener('submit', async (event) => {
   }
 });
 
-function askLogin(message) {
+export function askLogin(message, href = withInvite('/login', incomingInvite)) {
+  loginLink.href = href;
   loginDialog.querySelector('#login-dialog-message').textContent = message;
   loginDialog.showModal();
 }

@@ -17,6 +17,8 @@ const palette = ['a', 'b', 'c', 'd', 'e', 'f'];
 const recentMenuLimit = 10;
 const recentMenuStorageKey = `do-eat-recent-menus${meetingPath ? `:${meetingPath}` : ''}`;
 const recentDateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeZone: 'Asia/Seoul' });
+const catalogPanel = root.querySelector('.catalog-panel');
+const catalogFold = catalogPanel.querySelector('.catalog-fold');
 const candidateList = root.querySelector('.candidate-list');
 const catalogCount = root.querySelector('.catalog-count');
 const catalogEmpty = root.querySelector('.catalog-empty');
@@ -60,6 +62,8 @@ const customForm = root.querySelector('.custom-form');
 const customInput = customForm.elements.menu;
 const customAdd = root.querySelector('.custom-add');
 const customMessage = root.querySelector('.custom-message');
+const wheelPanel = root.querySelector('.wheel-panel');
+const pickedBar = root.querySelector('.picked-bar');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let selected = [];
 let dialogOptions = [];
@@ -309,7 +313,17 @@ function orientWheelLabels() {
   });
 }
 
+// On phones the roulette is below the menus, so a bar shows the picks until it is in view.
+// The wide top margin keeps it hidden below the roulette too.
+new IntersectionObserver((entries) => {
+  pickedBar.hidden = entries.at(-1).intersectionRatio >= 0.3;
+}, { rootMargin: '9999px 0px 0px', threshold: 0.3 }).observe(root.querySelector('.wheel-stage'));
+pickedBar.querySelector('button').addEventListener('click', () => {
+  wheelPanel.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+});
+
 function renderStatus() {
+  pickedBar.querySelector('span').textContent = meal ? meal.pickedText() : `담은 메뉴 ${selected.length}/${maxCandidates}`;
   if (meal && !spinning) {
     meal.renderStatus();
     return;
@@ -362,6 +376,13 @@ menuDialog.addEventListener('close', () => {
   menuDialog.style.removeProperty('block-size');
   dialogOptions = [];
   dialogList.replaceChildren();
+});
+
+// Only narrow screens show this button, where the list stands above the roulette.
+catalogFold.addEventListener('click', () => {
+  const folded = catalogPanel.classList.toggle('is-folded');
+  catalogFold.setAttribute('aria-expanded', String(!folded));
+  catalogFold.setAttribute('aria-label', `메뉴 목록 ${folded ? '펼치기' : '접기'}`);
 });
 
 randomAdd.addEventListener('click', () => {
@@ -463,12 +484,16 @@ function positionRecentPopover() {
   if (!activeRecentEntry) return;
   const panel = recentPanel.getBoundingClientRect();
   const chip = activeRecentEntry.button.getBoundingClientRect();
-  const width = recentPopover.getBoundingClientRect().width;
+  const { width, height } = recentPopover.getBoundingClientRect();
   const chipCenter = chip.left - panel.left + chip.width / 2;
   const left = Math.max(0, Math.min(chipCenter - width / 2, panel.width - width));
   const arrow = Math.max(12, Math.min(chipCenter - left, width - 12));
   recentPopover.style.left = `${left}px`;
-  recentPopover.style.bottom = `${panel.bottom - chip.top + 10}px`;
+  // Below the menu when the top bar would cover it.
+  const below = chip.top - height - 10 < document.querySelector('.masthead').offsetHeight;
+  recentPopover.classList.toggle('is-below', below);
+  recentPopover.style.top = below ? `${chip.bottom - panel.top + 10}px` : '';
+  recentPopover.style.bottom = below ? '' : `${panel.bottom - chip.top + 10}px`;
   recentPopover.style.setProperty('--recent-arrow', `${arrow}px`);
 }
 
@@ -514,7 +539,6 @@ function renderRecentMenus() {
       recentPopover.hidden = false;
       positionRecentPopover();
       recentMapLink.focus({ preventScroll: true });
-      recentPopover.scrollIntoView({ block: 'nearest' });
     });
     item.append(button);
     return item;
@@ -618,7 +642,6 @@ spin.addEventListener('click', startSpin);
 
 reroll.addEventListener('click', () => {
   resultDialog.close();
-  spin.scrollIntoView({ block: 'nearest' });
   startSpin();
 });
 

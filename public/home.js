@@ -1,15 +1,30 @@
 import { api } from './api.js';
 import { capitalizeInvite, readInviteCode, withInvite } from './invite.js';
 
-import { incomingInvite } from './site.js';
+import { askLogin, incomingInvite } from './site.js';
 
 const inviteForm = document.querySelector('#invite-form');
 const invite = inviteForm.elements.invite;
 const joinButton = inviteForm.querySelector('[type="submit"]');
 const clearInvite = document.querySelector('#clear-invite');
 const joinStatus = document.querySelector('#join-status');
+const inviteGlowMs = 5000;
+let inviteGlowTimer;
+let introObserver;
+
+function stopInviteGlow() {
+  clearTimeout(inviteGlowTimer);
+  introObserver?.disconnect();
+  joinButton.classList.remove('is-invited');
+}
+
+function startInviteGlow() {
+  joinButton.classList.add('is-invited');
+  inviteGlowTimer = setTimeout(stopInviteGlow, inviteGlowMs);
+}
 
 function updateInviteInput() {
+  stopInviteGlow();
   clearInvite.hidden = !invite.value;
   invite.removeAttribute('aria-invalid');
   joinStatus.textContent = '';
@@ -24,7 +39,18 @@ function showInviteError(message) {
 if (incomingInvite) {
   invite.value = incomingInvite;
   clearInvite.hidden = false;
-  joinStatus.textContent = '초대 코드가 입력되었습니다. 참여하기를 눌러 주세요.';
+  // The opening animation covers the button, so the glow waits for its end.
+  const root = document.documentElement;
+  if (root.dataset.intro) {
+    introObserver = new MutationObserver(() => {
+      if (root.dataset.intro) return;
+      introObserver.disconnect();
+      startInviteGlow();
+    });
+    introObserver.observe(root, { attributeFilter: ['data-intro'] });
+  } else {
+    startInviteGlow();
+  }
 }
 invite.addEventListener('input', updateInviteInput);
 capitalizeInvite(invite);
@@ -39,6 +65,7 @@ invite.addEventListener('invalid', (event) => {
 });
 inviteForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  stopInviteGlow();
   if (joinButton.disabled) return;
   const inviteCode = readInviteCode(invite.value);
   if (!inviteCode) {
@@ -53,7 +80,11 @@ inviteForm.addEventListener('submit', async (event) => {
     location.assign(`/teams/${team.id}`);
   } catch (error) {
     if (error.code === 'AUTH_REQUIRED') {
-      location.assign(withInvite('/login', inviteCode));
+      joinButton.disabled = false;
+      joinStatus.textContent = '';
+      if (!document.querySelector('dialog[open]')) {
+        askLogin('팀에 참여하려면 로그인이 필요합니다.', withInvite('/login', inviteCode));
+      }
       return;
     }
     if (error.code === 'INVITE_NOT_FOUND') showInviteError(error.message);

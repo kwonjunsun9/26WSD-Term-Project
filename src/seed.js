@@ -8,66 +8,67 @@ const hour = 60 * 60 * 1000;
 const inviteCode = 'DEAT26';
 
 const users = [
-  { username: 'demoleader', displayName: '김하늘', role: 'LEADER' },
-  { username: 'demomember1', displayName: '이서연', role: 'MEMBER' },
-  { username: 'demomember2', displayName: '박지호', role: 'MEMBER' },
-  { username: 'demomember3', displayName: '최유진', role: 'MEMBER' },
-  { username: 'demooutsider', displayName: '정다온', role: null },
+  { username: 'testleader01', displayName: '팀장테스트1', role: 'LEADER' },
+  { username: 'testmember01', displayName: '팀원테스트2', role: 'MEMBER' },
+  { username: 'testmember02', displayName: '팀원테스트3', role: 'MEMBER' },
+  { username: 'testmember03', displayName: '팀원테스트4', role: 'MEMBER' },
+  { username: 'testguest01', displayName: '외부인테스트1', role: null },
 ];
 
 // Days are offsets from today in Seoul; hours are Seoul time.
 // Each availability entry is [day, from, to) in hours.
 const meetings = [
   {
-    title: '기말 발표 준비 회의', description: '발표 순서와 역할을 나눕니다.',
+    title: '기말 발표 연습', description: '발표 순서와 역할을 나눕니다.',
     kind: 'TEAM_MEETING', state: 'RECRUITING', days: [14, 16], hours: [9, 18], durationMin: 60, deadlineDay: 13,
     availability: {
-      demoleader: [[14, 10, 13], [15, 14, 17]],
-      demomember1: [[14, 11, 14], [16, 9, 12]],
-      demomember2: [[14, 11, 12.5], [15, 15, 18]],
+      testleader01: [[14, 10, 13], [15, 14, 17]],
+      testmember01: [[14, 11, 14], [16, 9, 12]],
+      testmember02: [[14, 11, 12.5], [15, 15, 18]],
     },
   },
   {
-    title: '중간 점검 회의', description: '각자 진행 상황을 공유합니다.',
+    title: '랩미팅 날짜', description: '각자 진행 상황을 공유합니다.',
     kind: 'REGULAR', state: 'CLOSED', days: [7, 8], hours: [10, 18], durationMin: 90, deadlineDay: -1,
     availability: {
-      demoleader: [[7, 13, 16], [8, 10, 12]],
-      demomember1: [[7, 14, 17]],
-      demomember2: [[7, 13.5, 15.5], [8, 10, 13]],
-      demomember3: [[8, 15, 18]],
+      testleader01: [[7, 13, 16], [8, 10, 12]],
+      testmember01: [[7, 14, 17]],
+      testmember02: [[7, 13.5, 15.5], [8, 10, 13]],
+      testmember03: [[8, 15, 18]],
     },
   },
   {
-    title: '팀 점심 모임', description: '점심을 먹으며 남은 일정을 정합니다.',
+    title: '종강 기념 회식 날짜', description: '점심을 먹으며 남은 일정을 정합니다.',
     kind: 'CASUAL', state: 'CONFIRMED', days: [5, 6], hours: [11, 20], durationMin: 60, deadlineDay: -1,
     availability: {
-      demoleader: [[5, 11, 14]],
-      demomember1: [[5, 12, 15], [6, 18, 20]],
-      demomember2: [[5, 12, 13.5]],
-      demomember3: [[5, 11.5, 13], [6, 17, 19]],
+      testleader01: [[5, 17, 20]],
+      testmember01: [[5, 18, 20], [6, 18, 20]],
+      testmember02: [[5, 18, 19.5]],
+      testmember03: [[5, 17.5, 19], [6, 17, 19]],
     },
-    confirmed: [5, 12],
-    meals: [['demomember1', '비빔밥'], ['demomember2', '돈가스'], ['demomember3', '쌀국수']],
+    confirmed: [5, 18],
+    meals: [['testmember01', '치킨'], ['testmember02', '샤브샤브'], ['testmember03', '쌀국수']],
   },
   {
-    title: '자료 조사 회의', description: '온라인 공유로 대신합니다.',
+    title: '팀플 회의 언제해', description: '온라인 공유로 대신합니다.',
     kind: 'OTHER', state: 'CANCELED', days: [3, 4], hours: [9, 18], durationMin: 60, deadlineDay: 2,
-    availability: { demoleader: [[3, 10, 12]] },
+    availability: { testleader01: [[3, 10, 12]] },
   },
 ];
 
 // Each comment is [username, text].
 const posts = [
-  ['demomember1', '발표 자료 초안 공유', '초안을 정리했어요. 고칠 부분이 있으면 댓글로 알려 주세요.', []],
-  ['demoleader', '만나는 장소 안내', '정문 앞에서 12시에 만나요. 늦으면 댓글로 알려 주세요.',
-    [['demomember1', '확인했어요!'], ['demomember2', '수업이 끝나고 바로 갈게요.']]],
+  ['testmember01', '자료조사 한거 클라우드에 올려놨음', '클라우드에 자료조사 올려놨으니까 확인바람 ㅇㅇ',
+    [['testleader01', 'ㅇㅋㅇㅋ 알았음'], ['testmember02', '오 왜이렇게 빨리했대?']]],
+  ['testleader01', '종강모임 저녁 뭐먹지?', '종강모임날 저녁 뭐먹을지 투표 ㄱㄱ',
+    [['testmember01', '난 마이마이치킨먹을래'], ['testmember02', '치킨별론데... 난 샤브샤브땡긴다']]],
 ];
 
 function insertMeeting(db, teamId, userIds, meeting, now) {
   const seoulDate = day => new Date(now + (9 + 24 * day) * hour).toISOString().slice(0, 10);
   const instant = (day, hours) =>
     new Date(Date.parse(`${seoulDate(day)}T00:00:00+09:00`) + hours * hour).toISOString();
-  const leaderId = userIds.demoleader;
+  const leaderId = userIds.testleader01;
 
   const { id } = db.prepare(`
     INSERT INTO meetings (team_id, created_by, title, description, created_at, kind, state,

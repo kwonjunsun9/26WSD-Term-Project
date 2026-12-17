@@ -220,7 +220,7 @@ export async function setupMeal(meetingPath, { root, menuFromName, setSelected, 
   const title = document.createElement('b');
   title.className = 'picker-team-name';
   title.textContent = meeting.title;
-  find('h1').firstChild.textContent = '우리 팀 뭐먹지';
+  find('h1').firstChild.textContent = '우리 팀 뭐 먹지';
   find('.selected-heading').prepend(title);
   const edit = button('edit-menu', '메뉴 수정');
   edit.hidden = true;
@@ -285,6 +285,10 @@ export async function setupMeal(meetingPath, { root, menuFromName, setSelected, 
     // Menus of other members stay free to pick, because members may propose the same one.
     isPicked: (menu) => pending?.name === menu.name
       || (!editing && proposalsOf(userId).some(({ name }) => menuFromName(name).name === menu.name)),
+    pickedText() {
+      const own = pending ?? (editing ? null : ownMenu());
+      return own ? `내 메뉴: ${own.name}` : '내 메뉴 없음';
+    },
     choose, renderProposals, renderStatus, startSpin,
   };
 }

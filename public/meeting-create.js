@@ -1,11 +1,11 @@
 import { api } from './api.js';
-import { clock, dateLabel, escapeHtml, seoulTime } from './meeting-time.js';
+import { clock, dateLabel, escapeHtml, lengthLabel, seoulTime } from './meeting-time.js';
 
 const dayMs = 24 * 60 * 60 * 1000;
 const halfHourMs = 30 * 60 * 1000;
-const maxDates = 14;
+const maxDates = 10;
 const wheelItemHeight = 42;
-const kinds = { TEAM_MEETING: '팀 회의', CASUAL: '가벼운 모임', REGULAR: '정기 모임', OTHER: '기타' };
+export const kinds = { TEAM_MEETING: '팀 회의', CASUAL: '가벼운 모임', REGULAR: '정기 모임', OTHER: '기타' };
 
 function addDays(date, days) {
   return new Date(Date.parse(date) + days * dayMs).toISOString().slice(0, 10);
@@ -17,7 +17,7 @@ function addMonths(month, count) {
 }
 
 // With onPaint, dragging over the dates selects or clears several at once.
-function monthCalendar(element, { month, today, isEnabled, isSelected, isInside, onPick, onPaint }) {
+export function monthCalendar(element, { month, today, isEnabled, isSelected, isInside, onPick, onPaint }) {
   element.className = 'month-calendar';
   element.innerHTML = `
     <div class="month-nav">
@@ -92,7 +92,7 @@ function monthCalendar(element, { month, today, isEnabled, isSelected, isInside,
 }
 
 // A scrollable time list whose middle row is the selected value.
-function timeWheel(element, { from, to, value, onChange }) {
+export function timeWheel(element, { from, to, value, onChange }) {
   const values = [];
   for (let minutes = from; minutes <= to; minutes += 30) values.push(minutes);
   element.setAttribute('aria-valuemin', from);
@@ -150,9 +150,17 @@ function timeWheel(element, { from, to, value, onChange }) {
   };
 }
 
+// The answers close before the given date starts. Without times, the whole date is open.
+// When the hours of today have begun, the meeting still has to fit after the deadline.
+export function latestDeadline(date, { timeless, dayStartMin, dayEndMin, durationMin }) {
+  if (timeless) return `${date}T${clock(1410)}`;
+  const start = `${date}T${clock(dayStartMin)}`;
+  return start > seoulTime(Date.now()) ? start : `${date}T${clock(Math.max(dayStartMin, dayEndMin - durationMin))}`;
+}
+
 export function setupCreateMeeting(container, { path, team, members, userId, showError, close }) {
   const today = seoulTime(Date.now()).slice(0, 10);
-  const draft = { kind: null, dateMode: 'RANGE', dates: [], dayStartMin: 360, dayEndMin: 1440, durationMin: 60, timeless: false };
+  const draft = { kind: null, dateMode: 'RANGE', dates: [], dayStartMin: 540, dayEndMin: 1320, durationMin: 60, timeless: false };
   const chosen = new Set(members.map(({ id }) => id));
   const wholeTeam = () => chosen.size === members.length;
   let rangeStart = '';
@@ -175,7 +183,7 @@ export function setupCreateMeeting(container, { path, team, members, userId, sho
             <div class="pills">${Object.entries(kinds).map(([kind, name]) =>
               `<button type="button" data-kind="${kind}" aria-pressed="false">${name}</button>`).join('')}</div>
           </div>
-          <label>약속 제목 <input name="title" placeholder="예) 기말 발표 리허설" maxlength="24" autocomplete="off" required aria-describedby="title-error"></label>
+          <label>약속 제목 <input name="title" placeholder="예: 기말 발표 리허설" maxlength="24" autocomplete="off" required aria-describedby="title-error"></label>
           <p class="error" id="title-error" role="alert" hidden></p>
         </section>
         <section>
@@ -195,24 +203,24 @@ export function setupCreateMeeting(container, { path, team, members, userId, sho
             </div>
           </div>
           <small class="calendar-help" role="status"></small>
+          <label class="check-card check-row"><span>시간 제한 없이 날짜만으로 약속일을 정하고 싶어요.</span><input type="checkbox" name="timeless"></label>
           <div class="time-wheels" data-timed>
             <div><small>하루 시작</small><div class="time-wheel" data-wheel="dayStartMin" role="spinbutton" tabindex="0" aria-label="하루 시작 시간"></div></div>
             <div><small>하루 끝</small><div class="time-wheel" data-wheel="dayEndMin" role="spinbutton" tabindex="0" aria-label="하루 끝 시간"></div></div>
           </div>
-          <label class="spread duration" data-timed>약속 길이 <select name="durationMin">${[30, 60, 90, 120, 150, 180].map((n) =>
-            `<option value="${n}"${n === draft.durationMin ? ' selected' : ''}>${n}분</option>`).join('')}</select></label>
-          <label class="check-card"><input type="checkbox" name="timeless">시간 없이 약속을 정하고 싶어요</label>
+          <label class="spread duration" data-timed><span>예상 소요 시간<small>가장 많이 모일 수 있는 시간을 찾아드려요.</small></span> <select name="durationMin">${[30, 60, 90, 120, 150, 180, 240, 300, 360].map((n) =>
+            `<option value="${n}"${n === draft.durationMin ? ' selected' : ''}>${lengthLabel(n)}</option>`).join('')}</select></label>
           <p class="error" role="alert" hidden></p>
         </section>
         <section>
           <h2 tabindex="-1">언제까지 응답할까요?</h2>
+          <label class="check-card check-row"><span>마감 시간 없이 여유롭게 응답을 받을래요.</span><input type="checkbox" name="noDeadline"></label>
           <button type="button" class="deadline-field" data-deadline aria-expanded="false" aria-controls="deadline-picker" aria-describedby="deadline-help deadline-error"></button>
           <div id="deadline-picker" class="deadline-picker" hidden>
             <div data-calendar="deadline"></div>
             <div class="time-wheels"><div><small>마감 시각</small><div class="time-wheel" data-deadline-wheel role="spinbutton" tabindex="0" aria-label="마감 시각"></div></div></div>
           </div>
           <small id="deadline-help" hidden></small>
-          <label class="check-card"><input type="checkbox" name="noDeadline">마감 시간 없이 여유롭게 응답을 받을래요</label>
           <p class="error" id="deadline-error" role="alert" hidden></p>
         </section>
         <div class="create-actions">
@@ -253,22 +261,14 @@ export function setupCreateMeeting(container, { path, team, members, userId, sho
       ${row('참여 인원', `${wholeTeam() ? '팀 전체 ' : ''}${chosen.size}명`)}
       ${kind ? row('약속 종류', kinds[kind]) : ''}
       ${timeless ? row('정할 내용', '날짜만')
-        : row('약속 길이', `${durationMin}분`) + row('후보 시간', `${clock(dayStartMin)} ~ ${clock(dayEndMin)}`)}
+        : row('예상 소요 시간', lengthLabel(durationMin)) + row('후보 시간', `${clock(dayStartMin)} ~ ${clock(dayEndMin)}`)}
       ${noDeadline ? row('응답 마감', '없음') : ''}
       ${dates.length ? `<div class="date-tags">${dates.map((date) => `<span>${dateLabel(date)}</span>`).join('')}</div>` : ''}`;
   }
 
   const deadlineValue = () => `${deadlineDate}T${clock(deadlineMin)}`;
 
-  // The answers close before the first date starts. Without times, the whole first date is open.
-  // When the hours of today have begun, the meeting still has to fit after the deadline.
-  function deadlineLimit() {
-    const [first] = draft.dates;
-    if (draft.timeless) return `${first}T${clock(1410)}`;
-    const start = `${first}T${clock(draft.dayStartMin)}`;
-    return start > seoulTime(Date.now()) ? start
-      : `${first}T${clock(Math.max(draft.dayStartMin, draft.dayEndMin - draft.durationMin))}`;
-  }
+  const deadlineLimit = () => latestDeadline(draft.dates[0], draft);
 
   // Suggests the evening before the first date until the user picks a deadline.
   function suggestDeadline() {
@@ -424,7 +424,7 @@ export function setupCreateMeeting(container, { path, team, members, userId, sho
       if (!dates.length) return '날짜를 선택해 주세요.';
       if (timeless) return '';
       if (dayEndMin <= dayStartMin) return '끝 시간이 시작 시간보다 늦어야 해요.';
-      return dayEndMin - dayStartMin > durationMin ? '' : '약속 길이는 하루 시간대보다 짧아야 해요.';
+      return dayEndMin - dayStartMin > durationMin ? '' : '예상 소요 시간은 하루 시간대보다 짧아야 해요.';
     };
     const deadlineError = () => {
       if (noDeadline) {

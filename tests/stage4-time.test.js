@@ -80,22 +80,23 @@ test('reject invalid dates, kinds, times, durations and deadlines without creati
   const count = () => db.prepare('SELECT count(*) AS n FROM meetings').get().n;
   const before = count();
   for (const changes of [
-    { dateEnd: '2099-01-15' }, { dateEnd: '2098-12-31' }, { dateStart: '2098-02-30' },
+    { dateEnd: '2099-01-11' }, { dateEnd: '2098-12-31' }, { dateStart: '2098-02-30' },
     { dateStart: '2000-01-01', dateEnd: '2000-01-01' }, { dateMode: 'WEEK' }, { kind: 'WORK' },
     { dayEndMin: 510 }, { dayEndMin: 540 }, { dayStartMin: 545 }, { dayStartMin: -30 },
     { dayEndMin: 1470 }, { durationMin: 120 }, { durationMin: 0 }, { durationMin: 45 },
-    { durationMin: 210, dayEndMin: 900 }, { deadlineAt: '2000-01-01T00:00:00Z' },
+    { durationMin: 390, dayEndMin: 1440 }, { deadlineAt: '2000-01-01T00:00:00Z' },
     { deadlineAt: '2099-01-03T00:00:00+09:00' }, { deadlineAt: '2099-01-01T12:00' },
     { deadlineAt: undefined }, { dateMode: 'PICK', dates: [] },
     { dateMode: 'PICK', dates: [schedule.dateStart, schedule.dateStart] },
-    { dateMode: 'PICK', dates: Array.from({ length: 15 }, (_, i) => `2099-01-${10 + i}`) },
+    { dateMode: 'PICK', dates: Array.from({ length: 11 }, (_, i) => `2099-01-${10 + i}`) },
   ]) {
     assert.equal((await create(changes)).status, 400, JSON.stringify(changes));
   }
   assert.equal(count(), before);
   for (const kind of [null, 'CASUAL', 'REGULAR', 'OTHER']) {
-    assert.equal((await create({ kind, dateEnd: '2099-01-14' })).status, 201);
+    assert.equal((await create({ kind, dateEnd: '2099-01-10' })).status, 201);
   }
+  assert.equal((await create({ durationMin: 360, dayEndMin: 1440 })).status, 201);
 });
 
 test('PICK accepts non-consecutive dates and excludes gaps even within the bounds', async t => {
@@ -322,10 +323,9 @@ test('leader can cancel during recruitment', async t => {
   assert.equal((await read()).state, 'CANCELED');
 });
 
-test('maximum grid fits a PUT and tied maxima beyond the top five remain eligible', async t => {
-  const { member, put, read, post } = await fixture(t, {
-    dayStartMin: 0, dayEndMin: 1440, dateEnd: '2099-01-14',
-  });
+test('the 14 days of an older meeting fit a PUT and tied maxima beyond the top five remain eligible', async t => {
+  const { db, id, member, put, read, post } = await fixture(t, { dayStartMin: 0, dayEndMin: 1440 });
+  db.prepare("UPDATE meetings SET date_end = '2099-01-14' WHERE id = ?").run(id);
   const slots = (await read()).slots.map(slot => slot.startAt);
   assert.equal(slots.length, 672);
   assert.equal((await put(member, slots)).status, 204);

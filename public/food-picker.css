@@ -41,18 +41,33 @@
   display: grid;
   min-width: 0;
 }
-#food-picker .candidate-panel {
+#food-picker .catalog-panel {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 24px;
   min-width: 0;
   padding: clamp(16px, 2.55vw, 24px);
 }
-#food-picker .candidate-panel {
+#food-picker .catalog-panel {
   position: relative;
   display: flex;
   flex-direction: column;
   container: catalog / inline-size;
+}
+#food-picker .candidate-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+#food-picker .catalog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#food-picker .catalog-fold {
+  display: none;
 }
 #food-picker .custom-panel {
   display: grid;
@@ -621,6 +636,11 @@
   transform: translateX(-50%) rotate(45deg);
   content: "";
 }
+#food-picker .recent-popover.is-below::after {
+  top: -6px;
+  bottom: auto;
+  transform: translateX(-50%) rotate(225deg);
+}
 #food-picker .recent-date {
   display: flex;
   flex-wrap: wrap;
@@ -882,9 +902,39 @@
   #food-picker .picker-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+  #food-picker .catalog-fold {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: -8px -12px -8px 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+  }
+  #food-picker .catalog-fold::after {
+    content: "";
+    width: 11px;
+    height: 11px;
+    border: solid currentColor;
+    border-width: 2px 2px 0 0;
+    transform: translateY(3px) rotate(-45deg);
+  }
+  #food-picker .is-folded .catalog-fold::after {
+    transform: translateY(-3px) rotate(135deg);
+  }
+  #food-picker .is-folded .candidate-panel {
+    display: none;
+  }
   #food-picker .catalog-filters {
     margin: 16px 0;
     padding-bottom: 16px;
+  }
+  /* Four rows; the rest scroll. */
+  #food-picker .candidate-list {
+    block-size: calc(4 * var(--catalog-row-height) + 3 * var(--catalog-row-gap) + 4px);
   }
   #food-picker .menu-option {
     min-height: 48px;
@@ -1018,7 +1068,8 @@
   background: var(--ink);
   color: var(--surface);
 }
-#food-picker .candidate-panel[inert] {
+#food-picker .candidate-panel[inert],
+#food-picker .catalog-heading:has(+ .candidate-panel[inert]) h2 {
   opacity: .55;
 }
 #food-picker.team-picker [role=listitem] b {
@@ -1145,6 +1196,19 @@
   #food-picker {
     padding-inline: 16px;
   }
+  /* A sheet at the bottom, like the other dialogs on phones. */
+  #food-picker .menu-dialog {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-block-size: calc(100dvh - 48px);
+    margin: 0;
+    border-radius: 24px 24px 0 0;
+    border-block-end: 0;
+  }
+  #food-picker .dialog-scroll {
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
 }
 
 #food-picker .result-dish,
@@ -1190,4 +1254,42 @@
   content: "";
   position: absolute;
   inset: -9px;
+}
+#food-picker .picked-bar {
+  display: none;
+}
+@media (max-width: 680px) {
+  #food-picker .picked-bar:not([hidden]) {
+    position: fixed;
+    z-index: 4;
+    inset: auto 0 var(--mobile-nav-height);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 57px;
+    padding: 0 16px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  #food-picker .picked-bar span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #food-picker .picked-bar button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--join-bg);
+    color: var(--join-ink);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
 }

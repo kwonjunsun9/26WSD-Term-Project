@@ -25,27 +25,32 @@
     <noscript>룰렛을 사용하려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
 
     <div class="picker-layout">
-      <section class="candidate-panel" aria-labelledby="food-picker-catalog">
-        <h2 id="food-picker-catalog">메뉴 목록</h2>
-        <div class="catalog-filters">
-          <div class="filter-group">
-            <span id="food-picker-occasion-label">상황</span>
-            <div class="filter-set" data-filter="occasion" role="group" aria-labelledby="food-picker-occasion-label"></div>
-          </div>
-          <div class="filter-group">
-            <span id="food-picker-cuisine-label">음식 종류</span>
-            <div class="filter-set" data-filter="cuisine" role="group" aria-labelledby="food-picker-cuisine-label"></div>
-          </div>
+      <section class="catalog-panel" aria-labelledby="food-picker-catalog">
+        <div class="catalog-heading">
+          <h2 id="food-picker-catalog">메뉴 목록</h2>
+          <button class="catalog-fold" type="button" aria-expanded="true" aria-controls="food-picker-catalog-body" aria-label="메뉴 목록 접기"></button>
         </div>
-        <div class="catalog-toolbar">
-          <span class="catalog-count" role="status"></span>
-          <button class="add-menu" type="button" aria-label="메뉴 추가" aria-haspopup="dialog">+</button>
-          <button class="random-add" type="button" aria-disabled="true">랜덤 담기</button>
-        </div>
-        <div class="candidate-list" role="group" aria-label="메뉴 목록"></div>
-        <p class="catalog-empty" hidden>이 조건에 맞는 메뉴가 없습니다.</p>
-        <div class="catalog-footer">
-          <button class="more-button" type="button" aria-haspopup="dialog" aria-controls="food-picker-all-menus">전체 메뉴 보기</button>
+        <div class="candidate-panel" id="food-picker-catalog-body">
+          <div class="catalog-filters">
+            <div class="filter-group">
+              <span id="food-picker-occasion-label">상황</span>
+              <div class="filter-set" data-filter="occasion" role="group" aria-labelledby="food-picker-occasion-label"></div>
+            </div>
+            <div class="filter-group">
+              <span id="food-picker-cuisine-label">음식 종류</span>
+              <div class="filter-set" data-filter="cuisine" role="group" aria-labelledby="food-picker-cuisine-label"></div>
+            </div>
+          </div>
+          <div class="catalog-toolbar">
+            <span class="catalog-count" role="status"></span>
+            <button class="add-menu" type="button" aria-label="메뉴 추가" aria-haspopup="dialog">+</button>
+            <button class="random-add" type="button" aria-disabled="true">랜덤 담기</button>
+          </div>
+          <div class="candidate-list" role="group" aria-label="메뉴 목록"></div>
+          <p class="catalog-empty" hidden>이 조건에 맞는 메뉴가 없습니다.</p>
+          <div class="catalog-footer">
+            <button class="more-button" type="button" aria-haspopup="dialog" aria-controls="food-picker-all-menus">전체 메뉴 보기</button>
+          </div>
         </div>
       </section>
 
@@ -137,7 +142,12 @@
         <button type="button" class="result-return">돌아가기</button>
       </div>
     </dialog>
+    <div class="picked-bar" hidden>
+      <span></span>
+      <button type="button">룰렛 보기</button>
+    </div>
   </main>
+<!-- site-footer -->
 <!-- site-dialogs -->
 </body>
 </html>

@@ -1,7 +1,8 @@
 import { api } from './api.js';
-import { setupTime } from './meeting-time.js';
+import { lengthLabel, setupTime } from './meeting-time.js';
 import { setupBoard } from './meeting-board.js';
 import { setupCreateMeeting } from './meeting-create.js';
+import { setupEditMeeting } from './meeting-edit.js';
 import { capitalizeInvite, readInviteCode, withInvite } from './invite.js';
 import { incomingInvite, session, setupNicknameCheck } from './site.js';
 import { signupRules } from './signup-rules.js';
@@ -248,18 +249,31 @@ function showInvite(inviteCode) {
   document.querySelector('#invite-link').value = new URL(withInvite('/', inviteCode), location.origin).href;
 }
 
+// Browsers offer navigator.clipboard only over HTTPS. The older command copies the selected text.
+async function copyFrom(input) {
+  try {
+    await navigator.clipboard.writeText(input.value);
+    return true;
+  } catch {
+    input.focus();
+    input.select();
+    input.setSelectionRange(0, input.value.length);
+    const copied = document.execCommand?.('copy') ?? false;
+    if (copied) input.setSelectionRange(0, 0);
+    return copied;
+  }
+}
+
 function setupInvite() {
   const status = document.querySelector('#copy-status');
   for (const button of view.querySelectorAll('[data-copy]')) {
     button.addEventListener('click', async () => {
       const input = document.getElementById(button.dataset.copy);
       const label = button.dataset.copy === 'invite-code' ? '초대 코드' : '초대 링크';
-      try {
-        await navigator.clipboard.writeText(input.value);
-        status.textContent = `${label}를 복사했어요.`;
-      } catch {
-        input.focus();
-        input.select();
+      if (await copyFrom(input)) {
+        button.focus();
+        status.textContent = `${label}를 복사했습니다.`;
+      } else {
         status.textContent = `선택된 ${label}를 복사해 주세요.`;
       }
     });
@@ -402,6 +416,7 @@ function setupMeetingView(context) {
       const alert = element('p', 'error');
       alert.setAttribute('role', 'alert');
       panel.replaceChildren(alert);
+      document.querySelector('#meeting-manage').replaceChildren();
       showError(alert, error);
     } finally {
       panel.style.minHeight = '';
@@ -409,14 +424,15 @@ function setupMeetingView(context) {
   };
 }
 
-function showMeetingHead({ path, meeting }) {
-  const actions = document.querySelector('#meeting-actions');
-  actions.hidden = meeting.state === 'CANCELED';
-  actions.querySelector('a').href = `${path}/meal`;
+function showMeetingHead({ path, meeting, canManage }) {
+  document.querySelector('#edit-meeting').hidden = !canManage || meeting.state === 'CANCELED';
+  const mealLink = document.querySelector('#meal-link');
+  mealLink.hidden = meeting.state === 'CANCELED';
+  mealLink.href = `${path}/meal`;
   document.querySelector('#meeting-title').textContent = meeting.title;
   showState(document.querySelector('#meeting-state'), meeting.state);
   document.querySelector('#meeting-dates').textContent =
-    meeting.timeless ? scheduleLabel(meeting) : `${scheduleLabel(meeting)} · ${meeting.durationMin}분`;
+    meeting.timeless ? scheduleLabel(meeting) : `${scheduleLabel(meeting)} · ${lengthLabel(meeting.durationMin)}`;
 }
 
 async function renderBoard(teamId, user) {
@@ -435,12 +451,20 @@ async function renderMeeting(teamId, meetingId, user) {
     path, teamId: meeting.teamId, meetingId: meeting.id, meeting, members, canManage, userId: user.id, showError,
   };
   const showPanel = setupMeetingView(context);
-  context.refreshMeeting = async () => {
+  async function refreshHead() {
     const latest = await api(path);
     Object.assign(context, { meeting: latest.meeting, members: latest.members, canManage: latest.canManage });
     showMeetingHead(context);
+  }
+  context.refreshMeeting = async () => {
+    await refreshHead();
     await showPanel();
   };
+  setupEditMeeting(context, async () => {
+    await refreshHead();
+    document.title = `${context.meeting.title} | DO Eat`;
+    await context.updateTime?.();
+  });
   showMeetingHead(context);
   await showPanel();
 }

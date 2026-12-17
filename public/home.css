@@ -81,6 +81,10 @@
   --join-ink: #ffffff;
   --wheel-shadow: #0202021a;
   --backdrop: #14142266;
+  /* Same in both themes: white on the deep violet reads well on light and dark pages. */
+  --confirmed: #485edb;
+  --confirmed-ink: #ffffff;
+  --edge-shade: rgb(0 0 0 / 24%);
   --slot-a: #52afe0;
   --slot-b: #f57270;
   --slot-c: #f9df58;
@@ -134,9 +138,11 @@
 [hidden] {
   display: none !important;
 }
-/* Keeps the place of the scrollbar, so that the top bar does not move between short and long pages. */
+/* Always shows the scrollbar, so that the top bar does not move between short and long pages
+   and short pages have no empty strip at the right. Phones draw it over the page. */
 html {
-  scrollbar-gutter: stable;
+  overflow-y: scroll;
+  scrollbar-color: var(--line-strong) var(--bg);
 }
 html,
 body {
@@ -698,6 +704,19 @@ h1 {
 .join-button:hover:not(:disabled) {
   filter: brightness(1.15);
 }
+/* Points at the button for people who came with an invite link. */
+.join-button.is-invited {
+  animation: join-glow 1.25s ease-in-out infinite;
+}
+@keyframes join-glow {
+  from,
+  to {
+    box-shadow: 0 0 0 2px var(--home-accent), 0 0 6px 2px color-mix(in srgb, var(--home-accent) 40%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--home-accent), 0 0 22px 8px color-mix(in srgb, var(--home-accent) 70%, transparent);
+  }
+}
 .join-status {
   margin: var(--gap-small) 0 0;
   color: var(--muted);
@@ -914,13 +933,19 @@ dialog p {
   top: calc(anchor(bottom, var(--header-height)) + 8px);
   left: clamp(12px, calc(anchor(center, 50%) - 112px), 100% - 236px);
   width: min(224px, 100% - 24px);
-  max-height: 50dvh;
+  /* Five teams; the rest scroll. */
+  max-height: min(5 * var(--control-height) + 18px, 50dvh);
   margin: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--surface);
+  /* The line at the bottom edge shows until the last team is in view. */
+  background:
+    linear-gradient(var(--surface), var(--surface)) bottom / 100% 14px no-repeat local,
+    linear-gradient(transparent, var(--line)) bottom / 100% 12px no-repeat scroll,
+    var(--surface);
   color: var(--ink);
   box-shadow: 0 8px 28px var(--wheel-shadow);
   list-style: none;
@@ -941,6 +966,55 @@ dialog p {
 .meetings-popover a:focus-visible {
   outline-offset: -2px;
 }
+/* The footer stays at the bottom of short pages. */
+.site-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 13px;
+}
+.footer-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 20px;
+  padding-block: 14px;
+}
+.footer-link {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+}
+.footer-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-copy {
+  font-size: inherit;
+}
+.policy-dialog {
+  width: min(560px, calc(100% - 44px));
+  max-height: min(680px, calc(100dvh - 48px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.policy-body h3 {
+  margin: 20px 0 6px;
+  font-size: 16px;
+}
+.policy-body h3:first-child {
+  margin-top: 0;
+}
+.policy-body p {
+  margin: 0;
+  font-size: 15px;
+}
 @media (max-width: 900px) {
   .shell {
     width: calc(100% - 56px);
@@ -960,6 +1034,19 @@ dialog p {
   }
   body {
     padding-block-end: var(--mobile-nav-height);
+  }
+  /* On phones the footer would take room from every page, so only login and sign-up show it. */
+  body:not(:has(.auth-view)) .site-footer {
+    display: none;
+  }
+  .footer-content {
+    justify-content: center;
+    gap: 0 16px;
+    padding-block: 10px;
+  }
+  .footer-copy {
+    flex-basis: 100%;
+    text-align: center;
   }
   .shell {
     width: calc(100% - 36px);
@@ -1016,26 +1103,6 @@ dialog p {
     height: 22px;
     color: var(--signature);
   }
-  .tab-wheel {
-    width: 20px;
-    height: 20px;
-    margin-block: 1px;
-    border: 1.5px solid currentColor;
-    border-radius: 50%;
-    background: repeating-conic-gradient(
-      from 0deg,
-      currentColor 0deg 6deg,
-      transparent 6deg 120deg
-    );
-  }
-  .tab-wheel::after {
-    content: "";
-    position: absolute;
-    inset: 5px;
-    border: 1.3px solid;
-    border-radius: 50%;
-    background: var(--tab-icon-bg);
-  }
   .tab-team i {
     position: absolute;
     bottom: 1px;
@@ -1064,9 +1131,10 @@ dialog p {
     height: 5px;
     border-radius: 5px 5px 2px 2px;
   }
-  .tab-board {
+  .tab-line {
     fill: none;
     stroke: currentColor;
+    stroke-linecap: round;
     stroke-width: 1.6;
     stroke-linejoin: round;
   }
@@ -1141,6 +1209,10 @@ dialog p {
     border-radius: 24px 24px 0 0;
     border-block-end: 0;
   }
+  .policy-dialog {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+  }
   dialog[open]:not(.login-dialog, .result-dialog, .add-dialog) {
     animation: dialog-slide 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
@@ -1157,6 +1229,10 @@ dialog p {
   }
   button:active:not(:disabled) {
     transform: none;
+  }
+  .join-button.is-invited {
+    animation: none;
+    box-shadow: 0 0 0 4px var(--home-accent);
   }
 }
 

@@ -32,7 +32,7 @@
 
   <template id="login-view">
     <div class="auth-view">
-      <h1 lang="en" data-page-title="로그인">DO Eat</h1>
+      <h1 lang="en" data-page-title="로그인"><a href="/">DO Eat</a></h1>
       <form aria-label="로그인" class="card">
         <label>아이디
           <input name="username" placeholder="아이디를 입력해 주세요" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="32">
@@ -49,7 +49,7 @@
 
   <template id="register-view">
     <div class="auth-view">
-      <h1 lang="en" data-page-title="회원가입">DO Eat</h1>
+      <h1 lang="en" data-page-title="회원가입"><a href="/">DO Eat</a></h1>
       <form aria-label="회원가입" class="card">
         <div class="auth-field">
           <label for="register-username">아이디</label>
@@ -97,7 +97,7 @@
         <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
       </div>
       <form id="create-team" aria-labelledby="create-team-heading">
-        <label>팀 이름 <input name="name" placeholder="예) 기말 발표 준비팀" required maxlength="80" autocomplete="off"></label>
+        <label>팀 이름 <input name="name" placeholder="예: 기말 발표 준비팀" required maxlength="80" autocomplete="off"></label>
         <p class="error" role="alert" hidden></p>
         <div class="dialog-actions"><button type="submit">팀 만들기</button></div>
       </form>
@@ -173,14 +173,14 @@
         <p>바로 이 팀을 볼 수 없게 됩니다.<br>작성한 글과 만든 약속은 남습니다.<br>초대 코드는 새 코드로 바뀝니다.</p>
         <p class="error" role="alert" hidden></p>
         <div class="dialog-actions">
-          <button type="button" class="secondary">아니오</button>
           <button type="submit" class="danger">예</button>
+          <button type="button" class="secondary">아니오</button>
         </div>
       </form>
     </dialog>
     <dialog id="edit-team-dialog" aria-labelledby="edit-team-heading">
       <div class="dialog-title-row">
-        <h2 id="edit-team-heading">팀명 수정</h2>
+        <h2 id="edit-team-heading">팀 이름 수정</h2>
         <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
       </div>
       <form id="edit-team" aria-labelledby="edit-team-heading">
@@ -221,21 +221,48 @@
   <template id="meeting-view">
     <div class="page-head">
       <a class="back-link" id="team-link">‹ 팀으로</a>
+      <a class="button" id="meal-link">메뉴 정하기</a>
       <div>
-        <h1 id="meeting-title"></h1>
+        <div class="team-title">
+          <h1 id="meeting-title"></h1>
+          <button type="button" id="edit-meeting" class="team-edit" aria-haspopup="dialog" aria-label="약속 수정" title="약속 수정" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#icon-edit"/></svg>
+          </button>
+        </div>
         <div class="head-meta">
           <span id="meeting-state" class="badge" role="status"></span>
           <span id="meeting-dates"></span>
         </div>
       </div>
-      <div id="meeting-actions" class="page-actions"><a class="button">메뉴 정하기</a></div>
+      <div id="meeting-manage"></div>
     </div>
     <div id="meeting-panel"></div>
+    <dialog id="edit-meeting-dialog" aria-labelledby="edit-meeting-heading" aria-describedby="edit-note">
+      <div class="dialog-title-row">
+        <h2 id="edit-meeting-heading">약속 수정</h2>
+        <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
+      </div>
+      <small id="edit-note"></small>
+      <form id="edit-meeting-form" class="create-form" aria-labelledby="edit-meeting-heading">
+        <section>
+          <h3>어떤 약속인가요?</h3>
+          <div role="group" aria-labelledby="edit-kind-label">
+            <small id="edit-kind-label">약속 종류(선택)</small>
+            <div class="pills"></div>
+          </div>
+          <label>약속 제목 <input name="title" placeholder="예: 기말 발표 리허설" required maxlength="24" autocomplete="off"></label>
+        </section>
+        <section id="edit-deadline"></section>
+        <p class="error" role="alert" hidden></p>
+        <div class="dialog-actions"><button type="submit">저장</button></div>
+      </form>
+    </dialog>
   </template>
 
   <template id="board-view">
     <div id="board"></div>
   </template>
+<!-- site-footer -->
 <!-- site-dialogs -->
 </body>
 </html>

@@ -7,11 +7,13 @@ import { createTeamsRouter } from './teams.js';
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
 const siteHeader = readFileSync(new URL('./views/header.html', import.meta.url), 'utf8').trimEnd();
+const siteFooter = readFileSync(new URL('./views/footer.html', import.meta.url), 'utf8').trimEnd();
 const siteDialogs = readFileSync(new URL('./views/dialogs.html', import.meta.url), 'utf8').trimEnd();
 
 function readPage(file, header = siteHeader) {
   return readFileSync(new URL(file, import.meta.url), 'utf8')
     .replace('<!-- site-header -->', () => header)
+    .replace('<!-- site-footer -->', () => siteFooter)
     .replace('<!-- site-dialogs -->', () => siteDialogs);
 }
 
@@ -27,7 +29,7 @@ export function createApp({ db, secureCookie = process.env.SESSION_COOKIE_SECURE
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     const fetchSite = req.get('Sec-Fetch-Site');
-    if (['POST', 'PATCH', 'DELETE'].includes(req.method) &&
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
         fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
       throw new ApiError(403, 'CROSS_ORIGIN_REQUEST', '서비스 화면에서 다시 요청해 주세요.');
     }

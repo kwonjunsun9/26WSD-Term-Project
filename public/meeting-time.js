@@ -34,6 +34,11 @@ function bar(count, total) {
   return `<div class="track"><i style="width:${total ? 100 * count / total : 0}%"></i></div>`;
 }
 
+// Whole hours read as hours, and the others as minutes.
+export function lengthLabel(minutes) {
+  return minutes % 60 ? `${minutes}분` : `${minutes / 60}시간`;
+}
+
 function durationLabel(slotCount) {
   const hours = Math.floor(slotCount / 2);
   return [(hours || !slotCount) && `${hours}시간`, slotCount % 2 && '30분'].filter(Boolean).join(' ');
@@ -71,6 +76,8 @@ export async function setupTime(panel, context) {
     ? { unit: '날짜', subject: '날짜가', object: '날짜를', by: '날짜로' }
     : { unit: '시간', subject: '시간이', object: '시간을', by: '시간으로' };
   const mobile = matchMedia('(max-width: 680px)');
+  // Without room for two columns, the ranked times get their own tab instead of a place below the timetable.
+  const stacked = matchMedia('(max-width: 900px)');
   const life = new AbortController();
   let saved = new Set(time.mySlots.map((start) => slotIndex.get(start)));
   let mine = new Set(saved);
@@ -81,6 +88,9 @@ export async function setupTime(panel, context) {
   // Members who were not chosen for this meeting can only look at the results.
   const answering = recruiting && time.canRespond;
   let showResults = !answering;
+  const ranks = ['RECRUITING', 'CLOSED'].includes(time.state);
+  // Only used when stacked. After the responses close, choosing a time comes next.
+  let listing = time.state === 'CLOSED';
   let offset = 0;
   let cursor = 0;
   let lastLoad = 0;
@@ -126,6 +136,12 @@ export async function setupTime(panel, context) {
     }
   }
 
+  // Shows a changed deadline without losing the slots that are not saved yet.
+  context.updateTime = async () => {
+    await load();
+    draw();
+  };
+
   // Keeps the dialog open with the message when the action fails.
   // With next or back, the buttons lead to another question in the same dialog.
   function ask({ title, body = '', confirm, danger = false, action, next, back }) {
@@ -138,8 +154,8 @@ export async function setupTime(panel, context) {
       ${body}
       <p class="error" role="alert" hidden></p>
       ${confirm ? `<div class="dialog-actions">
-        <button type="button" class="secondary" data-no>아니오</button>
         <button type="button" data-yes${danger ? ' class="danger"' : ''}>${confirm}</button>
+        <button type="button" class="secondary" data-no>아니오</button>
       </div>` : ''}`;
     dialog.querySelector('[data-no]')?.addEventListener('click', back ?? (() => dialog.close()));
     const yes = dialog.querySelector('[data-yes]');
@@ -196,7 +212,7 @@ export async function setupTime(panel, context) {
     return `<div class="time-list">${rows || `<p>선택한 ${words.subject} 없습니다.</p>`}</div>`;
   }
 
-  function askSave(thenResults) {
+  function askSave() {
     ask({
       title: mine.size ? `이 ${words.by} 저장하시겠습니까?` : `가능한 ${words.subject} 없나요?`,
       body: mine.size ? myRanges() : `<p>가능한 ${words.unit} 없음으로 응답합니다. 마감 전까지 바꿀 수 있어요.</p>`,
@@ -208,7 +224,6 @@ export async function setupTime(panel, context) {
         saved = sent;
         responded = true;
         editing = false;
-        if (thenResults) showResults = true;
         draw();
         try {
           await load();
@@ -250,7 +265,7 @@ export async function setupTime(panel, context) {
     const ranked = ranking();
     const best = ranked[0]?.userIds.length;
     return `<section class="time-card priority" aria-labelledby="priority-title">
-      <div class="spread"><h2 id="priority-title">가능한 ${words.unit}</h2>
+      <div class="spread"><h2 id="priority-title">가능한 시간</h2>
         ${ranked.length && manager && time.state === 'CLOSED'
           ? `<button type="button" data-choose aria-haspopup="dialog">${words.unit} 확정</button>` : ''}</div>
       ${ranked.length ? '' : `<p class="empty-note">${time.state === 'CLOSED' ? `남은 ${words.unit} 중에는` : '아직'} 함께 참여할 수 있는 팀원이 없어요.</p>`}
@@ -291,39 +306,29 @@ export async function setupTime(panel, context) {
       return '<p class="time-card">이 약속의 참여 팀원이 아니에요. 결과만 볼 수 있어요.</p>';
     }
     if (recruiting) {
-      return showResults ? '' : `<div><section class="time-card my-times" aria-labelledby="my-times-title">
+      return showResults ? '' : `<section class="time-card my-times" aria-labelledby="my-times-title">
         <div class="my-title"><h2 id="my-times-title">내가 응답한 ${words.unit}</h2>
           <span class="responded${editing ? ' is-editing' : ''}" data-answered role="status" hidden>${
             editing ? `${icon('edit')}수정 중` : `${icon('check')}응답 완료`}</span></div>
         <button type="button" data-key="times" class="my-total" aria-haspopup="dialog"></button>
-        <div class="spread"><small>${responded ? '' : '아직 응답하지 않았습니다.'}</small>
+        <div class="spread save-bar"><small>${responded ? '' : '아직 응답하지 않았습니다.'}</small>
+          <b class="save-total"></b>
           <button type="button" data-key="save" data-save></button></div>
-      </section>${controls()}</div>`;
+      </section>`;
     }
     if (time.state === 'CLOSED') {
       return manager ? '' : `<p class="time-card">${words.object} 확정하는 중입니다.</p>`;
     }
-    const remove = manager ? '<button type="button" class="secondary danger" data-delete>삭제하기</button>' : '';
     if (time.state === 'CANCELED') {
       const [date, at] = seoulTime(Date.parse(time.canceledAt)).split('T');
-      return `<div><section class="time-card canceled"><h2>취소된 약속입니다.</h2>
-        <p>${dateLabel(date)} ${at}에 취소되었습니다.<br>응답 내역은 기록으로 남아 있습니다.</p></section>
-        ${remove && `<div class="state-actions">${remove}</div>`}</div>`;
+      return `<section class="time-card canceled"><h2>취소된 약속입니다.</h2>
+        <p>${dateLabel(date)} ${at}에 취소되었습니다.<br>응답 내역은 기록으로 남아 있습니다.</p></section>`;
     }
     const { startAt, userIds } = time.result;
-    return `<div><section class="time-card" aria-labelledby="confirmed-title">
+    return `<section class="time-card" aria-labelledby="confirmed-title">
         <h2 id="confirmed-title">확정된 ${words.unit}</h2>
         ${candidate({ first: slotIndex.get(startAt), userIds }, ['참여', '불참'])}
-      </section>
-      ${remove && `<div class="state-actions">${remove}</div>`}</div>`;
-  }
-
-  function controls() {
-    if (!manager || !['RECRUITING', 'CLOSED'].includes(time.state)) return '';
-    return `<div class="state-actions">
-      ${recruiting ? '<button type="button" class="secondary" data-close-responses>모집 마감</button>' : ''}
-      <button type="button" class="secondary danger" data-cancel>약속 취소</button>
-    </div>`;
+      </section>`;
   }
 
   function cell(index) {
@@ -343,34 +348,45 @@ export async function setupTime(panel, context) {
     return `<button ${attributes} aria-label="${label}, ${count}명 가능"${all ? ' data-all' : some}></button>`;
   }
 
+  // What a dark cell with a check stands for.
+  const allKey = `<span class="all-key">${time.state === 'CONFIRMED' ? '확정' : '전원'}</span>`;
+
+  function viewTabs() {
+    const view = (name, label, pressed) =>
+      `<button type="button" data-key="view-${name}" data-view="${name}" aria-pressed="${pressed}">${label}</button>`;
+    const own = answering ? view('mine', '내 시간', !showResults) : '';
+    if (!stacked.matches) return own ? `<div class="views">${own}${view('results', '결과', showResults)}</div>` : '<h2>결과</h2>';
+    if (!ranks) return `<div class="spread result-head"><h2>결과</h2>${allKey}</div>`;
+    return `<div class="view-bar"><div class="views">${own}${
+      view('results', '결과', showResults && !listing)}${
+      view('list', '가능한 시간', showResults && listing)}</div></div>`;
+  }
+
   function gridSection() {
     const paged = mobile.matches && time.dates.length > daysPerPage;
     if (!paged) offset = 0;
     const columns = time.dates.slice(offset, paged ? offset + daysPerPage : undefined);
     if (day(cursor) < offset || day(cursor) >= offset + columns.length) cursor = offset * perDay;
-    const view = (results, label) =>
-      `<button type="button" data-key="view-${results}" data-view="${results}" aria-pressed="${showResults === results}">${label}</button>`;
-    const heat = showResults && time.state !== 'CONFIRMED';
+    const keyRow = ranks || !stacked.matches;
     return `<section class="time-main" aria-label="시간표">
-      ${answering ? `<div class="views">${view(false, `내 ${words.unit}`)}${view(true, '결과')}</div>` : '<h2>결과</h2>'}
-      ${showResults ? heat ? '<div class="who"><span class="all-key">전원</span></div>' : ''
+      ${stacked.matches ? '' : viewTabs()}
+      ${showResults ? keyRow ? `<div class="who">${allKey}</div>` : ''
         : `<div class="spread input-help">${editing
-          ? `<small>누르거나 끌어서 가능한 ${words.object} 선택하세요.<span class="touch-help"> 여러 칸은 길게 누른 뒤 끌어 주세요.</span></small>
+          ? `<small>클릭하거나 드래그해서 가능한 ${words.object} 선택하세요.</small>
           <button type="button" class="secondary" data-key="clear" data-clear>전체 삭제</button>`
-          : '<small>저장한 응답입니다. 바꾸려면 수정하기를 눌러 주세요.</small>'}</div>`}
+          : '<small>저장한 응답입니다. 바꾸려면 수정하기를 눌러 주세요.</small><button type="button" class="edit-answer" data-edit>수정하기</button>'}</div>`}
       ${paged ? `<div class="spread pager">
         <button type="button" class="secondary" data-key="previous" data-page="-1" aria-label="이전 날짜"${offset ? '' : ' disabled'}>‹</button>
         <b>${dateLabel(columns[0])}${columns.length > 1 ? ` ~ ${dateLabel(columns.at(-1))}` : ''}</b>
         <button type="button" class="secondary" data-key="next" data-page="1" aria-label="다음 날짜"${offset + columns.length < time.dates.length ? '' : ' disabled'}>›</button>
       </div>` : ''}
-      <div class="grid-scroll"><div class="slots${timeless ? ' timeless' : ''}" role="group" aria-label="${timeless ? '날짜별 응답.' : '30분 단위 시간표.'} 방향키로 이동할 수 있어요."
-        style="--days:${columns.length}">
+      <div class="grid-frame"><div class="grid-scroll"><div class="slots${timeless ? ' timeless' : ''}" role="group" aria-label="${timeless ? '날짜별 응답.' : '30분 단위 시간표.'} 방향키로 이동할 수 있어요."
+        style="--days:${columns.length};--rows:${perDay}">
         <span></span>${columns.map((date) => `<b>${dateLabel(date)}</b>`).join('')}
         ${Array.from({ length: perDay }, (_, i) => `<small>${timeless ? '날짜' : clock(startMin(i))}</small>${
           columns.map((_date, d) => cell((offset + d) * perDay + i)).join('')}`).join('')}
-      </div></div>
+      </div></div></div>
       ${showResults ? '<div class="slot-tip" role="status"></div>' : ''}
-      ${answering ? `<button type="button" class="bottom-action" data-key="bottom" data-bottom></button>` : ''}
     </section>`;
   }
 
@@ -396,28 +412,47 @@ export async function setupTime(panel, context) {
         : timeless ? [`${days}일`] : [`${days}일`, `총 ${durationLabel(mine.size)}`];
       total.innerHTML = parts.map((part) => `<span>${part}</span>`).join('');
       total.setAttribute('aria-label', `${parts.join(', ')}, 응답 자세히 보기`);
+      schedule.querySelector('.save-total').textContent = responded || mine.size ? parts.join(' · ') : '아직 응답하지 않았습니다.';
       schedule.querySelector('[data-answered]').hidden = !responded;
       const save = schedule.querySelector('[data-save]');
       // Saving without any slot answers that no time is possible.
       save.textContent = !editing ? '수정하기' : '저장하기';
+      // When stacked, the edit button stands above the timetable and the save button below it.
+      save.hidden = stacked.matches && !editing;
       const clear = schedule.querySelector('[data-clear]');
       if (clear) clear.disabled = !mine.size;
     }
-    const bottom = schedule.querySelector('[data-bottom]');
-    if (bottom) bottom.textContent = showResults ? `내 ${words.unit} ${responded ? '보기' : '입력하기'}` : count ? '저장하고 결과 보기' : '결과 보기';
   }
 
   function draw() {
     if (!panel.isConnected) return;
     const key = schedule.contains(document.activeElement) && document.activeElement.dataset.key;
     const scroll = schedule.querySelector('.grid-scroll')?.scrollLeft ?? 0;
-    const priority = showResults && ['RECRUITING', 'CLOSED'].includes(time.state) ? priorityCard() : '';
-    const aside = (showResults && recruiting ? responsesCard() : '') + priority + (showResults ? controls() : '');
-    schedule.innerHTML = leadCard() + gridSection() + (aside && `<aside>${aside}</aside>`);
-    schedule.querySelector('.grid-scroll').scrollLeft = scroll;
+    const list = stacked.matches && ranks && showResults && listing;
+    const responses = showResults && recruiting && !list ? responsesCard() : '';
+    const priority = showResults && ranks && (list || !stacked.matches) ? priorityCard() : '';
+    const aside = responses + priority;
+    const asideHtml = aside && `<aside>${aside}</aside>`;
+    if (!stacked.matches) schedule.innerHTML = leadCard() + gridSection() + asideHtml;
+    // The timetable keeps its place in both views, so only its colors change.
+    else if (!showResults) schedule.innerHTML = viewTabs() + gridSection() + leadCard();
+    else schedule.innerHTML = leadCard() + viewTabs() + (list ? '' : gridSection()) + asideHtml;
+    const gridScroll = schedule.querySelector('.grid-scroll');
+    if (gridScroll) {
+      gridScroll.scrollLeft = scroll;
+      markMoreDates(gridScroll);
+    }
     if (key) schedule.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
     updateMine();
-    bindGrid(schedule.querySelector('.slots'));
+    if (gridScroll) bindGrid(schedule.querySelector('.slots'));
+  }
+
+  // A shadow at the right edge shows that more dates follow.
+  function markMoreDates(scroller) {
+    const mark = () => scroller.parentElement.classList.toggle('has-more',
+      scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1);
+    scroller.addEventListener('scroll', mark, { passive: true });
+    new ResizeObserver(mark).observe(scroller);
   }
 
   function bindGrid(grid) {
@@ -445,11 +480,11 @@ export async function setupTime(panel, context) {
         if (!slot) return;
         const { userIds } = time.slots[slot.dataset.index];
         tip.innerHTML = `<b>${slotLabel(Number(slot.dataset.index))} · ${userIds.length}명 가능</b>
-          <p>가능: ${names(included(userIds))}</p><p>불가: ${names(excluded(userIds))}</p>`;
+          <p>가능: ${names(included(userIds))}</p><p>불가능: ${names(excluded(userIds))}</p>`;
         // Above the slot, or below it when the sticky header would cover the popup.
         const area = tip.parentElement.getBoundingClientRect();
         const box = slot.getBoundingClientRect();
-        const header = (schedule.querySelector('.who') ?? document.querySelector('.masthead')).getBoundingClientRect().bottom;
+        const header = (schedule.querySelector('.view-bar') ?? schedule.querySelector('.who') ?? document.querySelector('.masthead')).getBoundingClientRect().bottom;
         const above = box.top - tip.offsetHeight - 8;
         const left = box.left + box.width / 2 - tip.offsetWidth / 2 - area.left;
         tip.style.left = `${Math.max(0, Math.min(left, area.width - tip.offsetWidth))}px`;
@@ -545,15 +580,30 @@ export async function setupTime(panel, context) {
     });
   }
 
-  schedule.addEventListener('click', async ({ target }) => {
+  // The buttons that change the whole meeting stand under its title, for the leader and its creator.
+  function showManageButtons() {
+    const buttons = document.createElement('div');
+    buttons.className = 'manage-buttons';
+    if (ranks) {
+      buttons.innerHTML = `${recruiting ? '<button type="button" class="secondary" data-close-responses>모집 마감</button>' : ''}
+        <button type="button" class="secondary danger" data-cancel>약속 취소</button>`;
+    } else {
+      buttons.innerHTML = '<button type="button" class="secondary danger" data-delete>삭제하기</button>';
+    }
+    // A new element each time drops the listener of the previous setup.
+    buttons.addEventListener('click', handleClick);
+    document.querySelector('#meeting-manage').replaceChildren(...(manager ? [buttons] : []));
+  }
+
+  async function handleClick({ target }) {
     const button = target.closest('button');
     if (!button || button.matches('.slot')) return;
     const { view, page } = button.dataset;
     if (button.matches('.my-total')) {
       ask({ title: `내가 응답한 ${words.unit}`, body: myRanges() });
-    } else if ('save' in button.dataset) {
+    } else if ('save' in button.dataset || 'edit' in button.dataset) {
       if (editing && (changes() || !responded)) {
-        askSave(false);
+        askSave();
       } else {
         editing = !editing;
         draw();
@@ -564,14 +614,10 @@ export async function setupTime(panel, context) {
     } else if (page) {
       offset += Number(page) * daysPerPage;
       draw();
-    } else if (view || 'bottom' in button.dataset) {
-      if (!view && !showResults && changes()) {
-        askSave(true);
-        return;
-      }
-      showResults = view ? view === 'true' : !showResults;
+    } else if (view) {
+      showResults = view !== 'mine';
+      if (showResults) listing = view === 'list';
       draw();
-      if (!view) panel.scrollIntoView();
       if (!showResults) return;
       errorMessage.hidden = true;
       try {
@@ -604,7 +650,9 @@ export async function setupTime(panel, context) {
         },
       });
     }
-  });
+  }
+  schedule.addEventListener('click', handleClick);
+  showManageButtons();
 
   draw();
   if (pendingNotice) {
@@ -615,7 +663,7 @@ export async function setupTime(panel, context) {
     pendingNotice = '';
   }
 
-  mobile.addEventListener('change', draw, { signal: life.signal });
+  for (const query of [mobile, stacked]) query.addEventListener('change', draw, { signal: life.signal });
   // Links ask in the page, because some browsers block the move without showing their own question.
   document.addEventListener('click', (event) => {
     const link = event.target.closest?.('a[href]');

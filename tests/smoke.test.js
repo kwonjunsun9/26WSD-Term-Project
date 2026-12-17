@@ -43,6 +43,15 @@ test('화면마다 공통 상단바가 표시되고 상태 API가 같은 서버�
   assert.match(foodPage, /id="meetings-dialog"/);
   assert.doesNotMatch(foodPage, /id="roulette-dialog"/);
 
+  // Every page has the footer with the terms and privacy dialogs it opens.
+  for (const path of ['/', '/food-picker', '/login', '/teams/1/meetings/1/meal']) {
+    const page = await (await fetch(baseUrl + path)).text();
+    for (const id of ['terms-dialog', 'privacy-dialog']) {
+      assert.match(page, new RegExp(`<button class="footer-link" type="button" data-policy="${id}"`), path);
+      assert.match(page, new RegExp(`<dialog id="${id}" class="policy-dialog"`), path);
+    }
+  }
+
   const mealPage = await fetch(`${baseUrl}/teams/1/meetings/1/meal`);
   assert.equal(mealPage.status, 200);
   assert.match(await mealPage.text(), /<main id="food-picker">/);

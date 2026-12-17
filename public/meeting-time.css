@@ -87,6 +87,37 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Under the title of a meeting */
+#meeting-manage:empty {
+  display: none;
+}
+
+.manage-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, 124px);
+  gap: 8px;
+}
+
+.workspace .manage-buttons button {
+  justify-self: stretch;
+  min-height: 48px;
+  padding-inline: 8px;
+  font-size: 15px;
+}
+
+/* A button on its own keeps the place and size it has next to another one. */
+.manage-buttons button:only-child {
+  grid-column: 2;
+}
+
+/* On the line of the back link, for every member */
+.workspace #meal-link {
+  position: absolute;
+  top: 22px;
+  right: 0;
+  min-height: 48px;
+}
+
 /* Time tab */
 .time-notice {
   margin-bottom: 24px;
@@ -146,11 +177,7 @@
 .input-help button {
   flex: none;
   padding: 0 16px;
-  font-size: 14px;
-}
-
-.touch-help {
-  display: none;
+  font-size: 15px;
 }
 
 .who {
@@ -177,13 +204,32 @@
   font-weight: 700;
 }
 
+.grid-frame {
+  position: relative;
+}
+
+.grid-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 28px;
+  background: linear-gradient(to right, transparent, var(--edge-shade));
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+
+.grid-frame.has-more::after {
+  opacity: 1;
+}
+
 .grid-scroll {
   overflow-x: auto;
 }
 
 .slots {
   display: grid;
-  grid-template-columns: 42px repeat(var(--days), minmax(76px, 1fr));
+  grid-template-columns: 42px repeat(var(--days), minmax(64px, 120px));
   align-items: center;
   gap: 4px;
   text-align: center;
@@ -313,7 +359,8 @@
   }
 }
 
-.bottom-action {
+.edit-answer,
+.save-total {
   display: none;
 }
 
@@ -437,23 +484,6 @@
   margin-left: auto;
 }
 
-.state-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 16px;
-}
-
-/* A button on its own keeps the place and size it has next to another one. */
-.state-actions button:only-child {
-  grid-column: 2;
-}
-
-.state-actions button {
-  justify-self: stretch;
-  min-height: 48px;
-}
-
 .time-dialog .time-list {
   overflow: auto;
   max-height: min(48dvh, 420px);
@@ -561,7 +591,6 @@ small + .pills {
 
 .date-picker {
   position: relative;
-  max-width: 560px;
 }
 
 .date-picker .pills {
@@ -601,7 +630,6 @@ small + .pills {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px 0;
-  max-width: 560px;
   margin-top: 8px;
   text-align: center;
   user-select: none;
@@ -702,6 +730,25 @@ small + .pills {
   border-radius: 12px;
 }
 
+#edit-meeting-dialog {
+  width: min(520px, calc(100% - 44px));
+}
+
+#edit-note {
+  display: block;
+  margin: -12px 0 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#edit-meeting-dialog h3 {
+  font-size: 19px;
+}
+
+#edit-meeting-dialog .deadline-picker {
+  padding: 16px 8px;
+}
+
 .deadline-picker .time-wheels {
   grid-template-columns: 1fr;
 }
@@ -744,7 +791,17 @@ small + .pills {
   font-weight: 700;
 }
 
+.duration > span {
+  font-size: 18px;
+}
+
+.duration small {
+  display: block;
+  font-weight: 400;
+}
+
 .duration select {
+  flex: none;
   width: auto;
 }
 
@@ -758,6 +815,16 @@ small + .pills {
   border-radius: 12px;
   font-weight: 400;
   cursor: pointer;
+}
+
+/* Underlined text with the check at its right end */
+.workspace .check-row {
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
 }
 
 .workspace .check-card:has(:checked) {
@@ -837,38 +904,177 @@ small + .pills {
   font-weight: 700;
 }
 
-@media (pointer: coarse) {
-  .touch-help {
-    display: inline;
-  }
-}
-
 @media (max-width: 900px) {
-  .schedule,
   .create-layout {
-    grid-template-rows: none;
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .schedule > .time-main,
-  .schedule > :not(.time-main) {
-    grid-row: auto;
-    grid-column: 1;
+  .page-head:has(#meal-link) {
+    padding-top: 116px;
+  }
+
+  .workspace #meal-link {
+    top: 18px;
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+
+  /* It looks 40px high, and its touch area reaches 48px. */
+  #meal-link::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+
+  .manage-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* A column, so the tabs stay in view along the whole panel. */
+  .schedule {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .view-bar {
+    position: sticky;
+    z-index: 2;
+    top: var(--header-height);
+    margin-block: -8px;
+    padding-block: 8px;
+    background: var(--surface);
+  }
+
+  .views {
+    width: 100%;
+  }
+
+  .views button {
+    flex: 1;
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+
+  .who {
+    position: static;
+  }
+
+  .result-head {
+    margin-block: 8px 0;
+  }
+
+  .workspace .edit-answer {
+    display: inline-flex;
   }
 }
 
 @media (max-width: 680px) {
+  #edit-meeting-dialog {
+    width: 100%;
+  }
+
   .time-card {
     padding: 16px;
     border-radius: 24px;
   }
 
-  .slots {
-    grid-template-columns: 42px repeat(var(--days), minmax(0, 1fr));
+  .page-head:has(#meeting-manage) {
+    gap: 16px;
   }
 
-  .slot {
-    height: 36px;
+  /* The note stays on one line beside the list. */
+  .duration {
+    gap: 8px;
+  }
+
+  .duration small {
+    font-size: min(12.5px, 3.25vw);
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+
+  .duration select {
+    padding-inline: 12px;
+  }
+
+  .check-row {
+    font-size: min(15px, 3.9vw);
+    letter-spacing: -0.03em;
+  }
+
+  .workspace :is(.manage-buttons, .views, .input-help, .pager) button,
+  .workspace button[data-save] {
+    position: relative;
+    min-height: 40px;
+    font-size: 14px;
+  }
+
+  /* They look 40px high, and their touch area reaches 48px. */
+  :is(.manage-buttons, .views, .input-help, .pager) button::after,
+  button[data-save]::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+
+  .input-help {
+    gap: 8px;
+    min-height: 48px;
+  }
+
+  /* One line beside the button, also on narrow phones */
+  .input-help:has([data-clear]) small {
+    font-size: min(13px, 3.4vw);
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+
+  .input-help [data-clear] {
+    padding-inline: 12px;
+  }
+
+  /* While answering, the save button stays above the bottom menu. */
+  .schedule:has(.is-editing) {
+    --save-bar: 57px;
+    padding-bottom: var(--save-bar);
+  }
+
+  .my-times:has(.is-editing) .save-bar {
+    position: fixed;
+    z-index: 3;
+    inset: auto 0 var(--mobile-nav-height);
+    height: var(--save-bar);
+    margin: 0;
+    padding: 0 18px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .my-times:has(.is-editing) .save-bar small {
+    display: none;
+  }
+
+  .my-times:has(.is-editing) .save-total {
+    display: block;
+    font-size: 15px;
+  }
+
+  .slots {
+    grid-template-columns: 42px repeat(var(--days), minmax(0, 120px));
+  }
+
+  /* Between the sticky tabs and the bottom menu, all rows fit on one screen.
+     A long day stops at 22px a row (with the gap), so a finger can still hit it. */
+  .slots:not(.timeless) {
+    row-gap: 2px;
+  }
+
+  .slots:not(.timeless) .slot {
+    --room: calc(100svh - var(--header-height) - var(--mobile-nav-height) - 104px);
+    height: calc(clamp(22px, var(--room) / var(--rows), 38px) - 2px);
   }
 
   .pager {
@@ -879,13 +1085,6 @@ small + .pills {
     width: 44px;
     padding: 0;
     font-size: 20px;
-  }
-
-  .workspace .bottom-action {
-    display: flex;
-    width: 100%;
-    min-height: 48px;
-    margin-top: 16px;
   }
 
   .date-picker .month-nav {
@@ -924,5 +1123,17 @@ small + .pills {
   .create-actions button {
     flex: 1;
     min-width: 0;
+  }
+}
+
+/* Two lines instead of tiny letters */
+@media (max-width: 350px) {
+  .duration small {
+    font-size: 12.5px;
+    white-space: normal;
+  }
+
+  .check-row {
+    font-size: 14px;
   }
 }

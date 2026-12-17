@@ -5,6 +5,7 @@ import { isParticipant, listParticipants } from './participants.js';
 
 const minute = 60_000;
 const day = 1440 * minute;
+const maxDates = 10;
 
 function seoulDate(ms) {
   return new Date(ms + 540 * minute).toISOString().slice(0, 10);
@@ -33,6 +34,23 @@ function rangeDates(start, end) {
   return Array.from({ length }, (_, i) => seoulDate(midnight(start) + i * day));
 }
 
+export function meetingKind(kind) {
+  if (![null, 'TEAM_MEETING', 'CASUAL', 'REGULAR', 'OTHER'].includes(kind)) {
+    throw new ApiError(400, 'INVALID_INPUT', '약속 종류를 확인해 주세요.');
+  }
+  return kind;
+}
+
+// An explicit null has no deadline: the leader closes the responses.
+export function responseDeadline(value, dateEnd, now = Date.now()) {
+  if (value === null) return null;
+  const deadlineAt = instant(value);
+  if (Date.parse(deadlineAt) <= now || Date.parse(deadlineAt) >= midnight(dateEnd) + day) {
+    throw new ApiError(400, 'INVALID_INPUT', '지금 이후부터 마지막 후보일이 끝나기 전까지 마감 시각을 선택해 주세요.');
+  }
+  return deadlineAt;
+}
+
 export function meetingSchedule(body) {
   const now = Date.now();
   // Keep title-only meetings on the same defaults as the migration 003 backfill.
@@ -51,21 +69,19 @@ export function meetingSchedule(body) {
   // One slot per date, so that answers, ranking and confirmation work the same way.
   const { dayStartMin, dayEndMin, durationMin } = timeless
     ? { dayStartMin: 0, dayEndMin: 30, durationMin: 30 } : body;
-  if (![null, 'TEAM_MEETING', 'CASUAL', 'REGULAR', 'OTHER'].includes(kind)) {
-    throw new ApiError(400, 'INVALID_INPUT', '약속 종류를 확인해 주세요.');
-  }
+  meetingKind(kind);
   let dates;
   if (dateMode === 'PICK') {
-    if (!Array.isArray(body.dates) || !body.dates.length || body.dates.length > 14
+    if (!Array.isArray(body.dates) || !body.dates.length || body.dates.length > maxDates
         || !body.dates.every(validDate) || new Set(body.dates).size !== body.dates.length) {
-      throw new ApiError(400, 'INVALID_INPUT', '서로 다른 날짜를 1~14개 선택해 주세요.');
+      throw new ApiError(400, 'INVALID_INPUT', `서로 다른 날짜를 1~${maxDates}개 선택해 주세요.`);
     }
     dates = body.dates.toSorted();
   } else if (dateMode === 'RANGE') {
     const { dateStart, dateEnd } = body;
     if (!validDate(dateStart) || !validDate(dateEnd) || dateStart > dateEnd
-        || midnight(dateEnd) - midnight(dateStart) >= 14 * day) {
-      throw new ApiError(400, 'INVALID_INPUT', '시작일부터 종료일까지 최대 14일을 선택해 주세요.');
+        || midnight(dateEnd) - midnight(dateStart) >= maxDates * day) {
+      throw new ApiError(400, 'INVALID_INPUT', `시작일부터 종료일까지 최대 ${maxDates}일을 선택해 주세요.`);
     }
     dates = rangeDates(dateStart, dateEnd);
   } else {
@@ -78,16 +94,22 @@ export function meetingSchedule(body) {
     throw new ApiError(400, 'INVALID_INPUT', '오늘 이후의 날짜를 선택해 주세요.');
   }
   if (!timeless && (![dayStartMin, dayEndMin, durationMin].every(n => Number.isInteger(n) && n % 30 === 0)
-      || dayStartMin < 0 || dayEndMin > 1440 || durationMin < 30 || durationMin > 180
+      || dayStartMin < 0 || dayEndMin > 1440 || durationMin < 30 || durationMin > 360
       || durationMin >= dayEndMin - dayStartMin)) {
-    throw new ApiError(400, 'INVALID_INPUT', '하루 시간대와 약속 길이(30~180분)를 30분 단위로 확인해 주세요.');
+    throw new ApiError(400, 'INVALID_INPUT', '하루 시간대와 예상 소요 시간(30분~6시간)을 30분 단위로 확인해 주세요.');
   }
-  // An explicit null has no deadline: the leader closes the responses.
-  const deadlineAt = body.deadlineAt === null ? null : instant(body.deadlineAt ?? body.deadline_at);
-  if (deadlineAt && (Date.parse(deadlineAt) <= now || Date.parse(deadlineAt) >= midnight(dateEnd) + day)) {
-    throw new ApiError(400, 'INVALID_INPUT', '지금 이후부터 마지막 후보일이 끝나기 전까지 마감 시각을 선택해 주세요.');
-  }
+  const deadlineAt = responseDeadline(body.deadlineAt === null ? null : body.deadlineAt ?? body.deadline_at, dateEnd, now);
   return { kind, timeless, dateMode, dates, dateStart, dateEnd, dayStartMin, dayEndMin, durationMin, deadlineAt };
+}
+
+// A passed deadline closes the meeting without a write.
+export function currentState({ state, deadlineAt }) {
+  return state === 'RECRUITING' && deadlineAt && Date.parse(deadlineAt) <= Date.now() ? 'CLOSED' : state;
+}
+
+export function pickedDates(db, meetingId) {
+  return db.prepare('SELECT meeting_date FROM meeting_dates WHERE meeting_id = ? ORDER BY meeting_date')
+    .all(meetingId).map(row => row.meeting_date);
 }
 
 function readSchedule(db, meetingId) {
@@ -98,13 +120,8 @@ function readSchedule(db, meetingId) {
     FROM meetings WHERE id = ?
   `).get(meetingId);
   schedule.timeless = schedule.timeless === 1;
-  if (schedule.state === 'RECRUITING' && schedule.deadlineAt && Date.parse(schedule.deadlineAt) <= Date.now()) {
-    schedule.state = 'CLOSED';
-  }
-  schedule.dates = schedule.dateMode === 'PICK'
-    ? db.prepare('SELECT meeting_date FROM meeting_dates WHERE meeting_id = ? ORDER BY meeting_date')
-      .all(meetingId).map(row => row.meeting_date)
-    : rangeDates(schedule.dateStart, schedule.dateEnd);
+  schedule.state = currentState(schedule);
+  schedule.dates = schedule.dateMode === 'PICK' ? pickedDates(db, meetingId) : rangeDates(schedule.dateStart, schedule.dateEnd);
   return schedule;
 }
 
@@ -204,17 +221,8 @@ export function createTimeRouter(db, requireManager) {
     };
   }
 
-  // The shared /api middleware in app.js checks POST, PATCH and DELETE, but not PUT.
-  function checkPutOrigin(req, _res, next) {
-    const site = req.get('Sec-Fetch-Site');
-    if (site && site !== 'same-origin' && site !== 'none') {
-      throw new ApiError(403, 'CROSS_ORIGIN_REQUEST', '서비스 화면에서 다시 요청해 주세요.');
-    }
-    next();
-  }
-
-  // A full 14-day grid has 672 ISO timestamps, more than the shared JSON limit.
-  router.put('/availability', checkPutOrigin, json({ limit: '32kb' }), write(['RECRUITING'], (req, id, schedule) => {
+  // Older meetings have up to 14 days. Their full grid has 672 ISO timestamps, more than the shared JSON limit.
+  router.put('/availability', json({ limit: '32kb' }), write(['RECRUITING'], (req, id, schedule) => {
     if (!isParticipant(db, id, req.user.id)) {
       throw new ApiError(403, 'TIME_PARTICIPANT_REQUIRED', '이 약속에 참여하는 팀원만 응답할 수 있습니다.');
     }

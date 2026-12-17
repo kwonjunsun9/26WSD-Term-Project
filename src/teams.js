@@ -4,7 +4,7 @@ import { withWriteTransaction } from './db.js';
 import { ApiError, readJson, resourceId, textField } from './http.js';
 import { isParticipant, listParticipants, participantIds, readParticipantIds, saveParticipants } from './participants.js';
 import { createMealRouter } from './meal.js';
-import { createTimeRouter, meetingSchedule } from './time.js';
+import { createTimeRouter, currentState, meetingKind, meetingSchedule, pickedDates, responseDeadline } from './time.js';
 import { createBoardRouter } from './board.js';
 
 const teamFields = 'teams.id, teams.name, team_members.role, teams.invite_code AS inviteCode';
@@ -41,18 +41,11 @@ const duplicateWindowMs = 30_000;
 const wrongCodeLimit = 10;
 const wrongCodeWindowMs = 60_000;
 
-// A passed deadline closes the meeting without a write, as in time.js.
 function meetingSummary(db, row) {
-  const expired = row.state === 'RECRUITING' && row.deadlineAt !== null && Date.parse(row.deadlineAt) <= Date.now();
   return {
-    ...row, state: expired ? 'CLOSED' : row.state, myResponded: row.myResponded === 1, timeless: row.timeless === 1,
+    ...row, state: currentState(row), myResponded: row.myResponded === 1, timeless: row.timeless === 1,
     dates: row.dateMode === 'PICK' ? pickedDates(db, row.id) : null,
   };
-}
-
-function pickedDates(db, meetingId) {
-  return db.prepare('SELECT meeting_date FROM meeting_dates WHERE meeting_id = ? ORDER BY meeting_date')
-    .all(meetingId).map(row => row.meeting_date);
 }
 
 function normalizedName(name) {
@@ -288,6 +281,27 @@ export function createTeamsRouter(db, requireUser) {
       canManage: canManage(req),
       members: listParticipants(db, req.meeting),
     });
+  });
+
+  // Dates and times stay as they are, because the saved answers refer to them.
+  router.patch('/:teamId/meetings/:meetingId', requireManager('팀장이나 약속을 만든 팀원만 수정할 수 있습니다.'), readJson, (req, res) => {
+    const title = textField(req.body?.title, '약속 제목', 24);
+    withWriteTransaction(db, () => {
+      const row = db.prepare(`SELECT ${summaryFields} FROM meetings WHERE id = ?`).get(req.user.id, req.meeting.id);
+      if (!row) throw new ApiError(404, 'MEETING_NOT_FOUND', '약속을 찾을 수 없습니다.');
+      const { state, dateEnd } = meetingSummary(db, row);
+      if (state === 'CANCELED') throw new ApiError(409, 'MEETING_STATE_CONFLICT', '취소된 약속은 수정할 수 없습니다.');
+      if (req.body.deadlineAt !== undefined) {
+        if (state !== 'RECRUITING') {
+          throw new ApiError(409, 'MEETING_STATE_CONFLICT', '응답을 모집하는 동안에만 마감 시간을 바꿀 수 있습니다.');
+        }
+        db.prepare('UPDATE meetings SET deadline_at = ? WHERE id = ?')
+          .run(responseDeadline(req.body.deadlineAt, dateEnd), req.meeting.id);
+      }
+      const kind = req.body.kind === undefined ? row.kind : meetingKind(req.body.kind);
+      db.prepare('UPDATE meetings SET title = ?, kind = ? WHERE id = ?').run(title, kind, req.meeting.id);
+    });
+    res.status(204).end();
   });
 
   router.delete('/:teamId/meetings/:meetingId', requireManager('팀장이나 약속을 만든 팀원만 삭제할 수 있습니다.'), (req, res) => {
