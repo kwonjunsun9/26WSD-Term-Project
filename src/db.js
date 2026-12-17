@@ -4,7 +4,19 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 const defaultDbPath = fileURLToPath(new URL('../data/app.sqlite', import.meta.url));
-const migrations = ['001-members-teams-meetings.sql', '002-meal-decisions.sql'];
+const migrations = [
+  '001-members-teams-meetings.sql',
+  '002-meal-decisions.sql',
+  '003-appointments-board.sql',
+  '004-meeting-dates.sql',
+  '005-time-responses.sql',
+  '006-team-board.sql',
+  '007-timeless-meetings.sql',
+  '008-meal-skips.sql',
+  '009-short-invite-codes.sql',
+  '010-meeting-participants.sql',
+  '011-removed-members.sql',
+];
 
 function withTransaction(db, begin, work) {
   db.exec(begin);

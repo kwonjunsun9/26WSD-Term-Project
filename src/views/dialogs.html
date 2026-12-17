@@ -1,29 +1,35 @@
+  <ul id="meetings-popover" class="meetings-popover" popover aria-label="게시판"></ul>
   <dialog id="meetings-dialog" aria-labelledby="meetings-title">
-    <h2 id="meetings-title">회의</h2>
-    <div id="meetings-team-field" class="meetings-team" hidden>
-      <label for="meetings-team">팀 선택</label>
-      <select id="meetings-team"></select>
+    <div class="dialog-title-row">
+      <h2 id="meetings-title">게시판</h2>
+      <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
     </div>
     <p id="meetings-status" role="status"></p>
-    <ul id="home-meetings-list" class="home-meetings-list" hidden></ul>
     <div class="dialog-actions">
-      <a id="meetings-login" class="utility login utility-link" href="/login" hidden>로그인</a>
       <a id="meetings-teams" class="utility login utility-link" href="/teams" hidden>내 팀</a>
-      <form method="dialog"><button class="utility login">닫기</button></form>
     </div>
   </dialog>
-  <dialog id="about-dialog" aria-labelledby="about-title" aria-describedby="about-description">
-    <h2 id="about-title">자세히</h2>
-    <p id="about-description">혼자라면 룰렛으로 메뉴를 추천받고, 팀에서는 후보를 모아 회의 식사 메뉴를 정할 수 있어요.</p>
-    <div class="dialog-actions">
-      <form method="dialog"><button class="utility login">닫기</button></form>
+  <dialog id="nickname-dialog" aria-labelledby="nickname-title">
+    <div class="dialog-title-row">
+      <h2 id="nickname-title">닉네임 변경</h2>
+      <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
     </div>
+    <form id="nickname-form" class="nickname-form" novalidate>
+      <label for="nickname">닉네임</label>
+      <div class="nickname-row">
+        <input id="nickname" name="displayName" required autocomplete="nickname" aria-describedby="nickname-hint nickname-error">
+        <button type="button" class="nickname-check">중복 검사</button>
+      </div>
+      <p id="nickname-hint"></p>
+      <p class="nickname-status" role="status"></p>
+      <p id="nickname-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="utility login" type="submit">저장</button></div>
+    </form>
   </dialog>
-  <dialog id="team-login-dialog" aria-labelledby="team-login-title">
-    <h2 id="team-login-title">팀 구성</h2>
-    <p>팀을 구성하려면 로그인이 필요합니다</p>
-    <div class="dialog-actions">
-      <a id="team-login" class="utility login utility-link" href="/login">로그인</a>
-      <form method="dialog"><button class="utility login">닫기</button></form>
-    </div>
+  <dialog id="login-dialog" class="login-dialog" aria-labelledby="login-dialog-title" aria-describedby="login-dialog-message">
+    <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
+    <p class="login-logo" lang="en" aria-hidden="true">DO Eat</p>
+    <h2 id="login-dialog-title">로그인</h2>
+    <p id="login-dialog-message"></p>
+    <a class="login-dialog-link" href="/login">로그인</a>
   </dialog>

@@ -1,38 +1,41 @@
 import { api } from './api.js';
 import { readInviteCode, withInvite } from './invite.js';
+import { signupRules } from './signup-rules.js';
 
 const accountLink = document.querySelector('#account-link');
 const accountMenu = document.querySelector('#account-menu');
 const accountSummary = accountMenu.querySelector('summary');
 const logout = document.querySelector('#logout');
 const logoutError = document.querySelector('#logout-error');
-const teamNotice = document.querySelector('#team-notice');
-const teamLogin = document.querySelector('#team-login');
-const teamLoginDialog = document.querySelector('#team-login-dialog');
+const loginDialog = document.querySelector('#login-dialog');
+const loginLink = loginDialog.querySelector('a');
 const teamTriggers = document.querySelectorAll('[data-team-trigger]');
 const meetingsDialog = document.querySelector('#meetings-dialog');
-const teamField = document.querySelector('#meetings-team-field');
-const teamSelect = document.querySelector('#meetings-team');
+const meetingsButton = document.querySelector('[data-dialog="meetings"]');
+const meetingsPopover = document.querySelector('#meetings-popover');
 const meetingsStatus = document.querySelector('#meetings-status');
-const meetingsList = document.querySelector('#home-meetings-list');
-const meetingsLogin = document.querySelector('#meetings-login');
 const meetingsTeams = document.querySelector('#meetings-teams');
 export const incomingInvite = readInviteCode(new URLSearchParams(location.search).get('invite'));
-let noticeTrigger;
 let meetingRequest = 0;
 
 addEventListener('pageshow', (event) => {
   if (event.persisted) location.reload();
 });
 
-for (const link of [accountLink, teamNotice?.querySelector('a'), teamLogin, meetingsLogin]) {
-  if (link) link.href = withInvite('/login', incomingInvite);
-}
+for (const link of [accountLink, loginLink]) link.href = withInvite('/login', incomingInvite);
 if (incomingInvite) {
   for (const link of document.querySelectorAll('a[href="/food-picker"], .header-wordmark')) {
     link.href = withInvite(link.getAttribute('href'), incomingInvite);
   }
 }
+
+// The browser gives the focus to the close button of an opened dialog. The dialog takes it, so nothing looks chosen.
+document.addEventListener('toggle', ({ target, newState }) => {
+  if (target.localName !== 'dialog' || newState !== 'open') return;
+  if (!document.activeElement?.matches('.dialog-x, .popup-close, .dialog-close')) return;
+  target.tabIndex = -1;
+  target.focus();
+}, true);
 
 export const session = api('/me');
 const signedIn = session.then(({ user }) => {
@@ -56,36 +59,117 @@ logout.addEventListener('click', async () => {
   }
 });
 
-function showTeamNotice(open) {
-  teamNotice.inert = !open;
-  teamTriggers.forEach((button) => button.setAttribute('aria-expanded', String(open)));
+// Tells before saving whether a nickname is free.
+export function setupNicknameCheck(field) {
+  const status = field.form.querySelector('.nickname-status');
+  let request = 0;
+  const show = (message = '', available = false) => {
+    request += 1;
+    status.textContent = message;
+    status.classList.toggle('is-free', available);
+  };
+  field.addEventListener('input', () => show());
+  field.form.addEventListener('submit', () => show());
+  field.form.querySelector('.nickname-check').addEventListener('click', async () => {
+    const displayName = field.value;
+    if (!signupRules.displayName.pattern.test(displayName)) {
+      show(signupRules.displayName.message);
+      return;
+    }
+    show();
+    const current = request;
+    let result;
+    try {
+      const { available } = await api(`/auth/nickname?${new URLSearchParams({ displayName })}`);
+      result = [available ? '사용할 수 있는 닉네임입니다.' : '이미 사용 중인 닉네임입니다.', available];
+    } catch (error) {
+      result = [error.code ? error.message : '닉네임을 확인할 수 없습니다. 다시 시도해 주세요.'];
+    }
+    // A later check, an edit or a submission makes this answer out of date.
+    if (current === request) show(...result);
+  });
+  return show;
+}
+
+const nicknameDialog = document.querySelector('#nickname-dialog');
+const nicknameForm = document.querySelector('#nickname-form');
+const nickname = document.querySelector('#nickname');
+const nicknameError = document.querySelector('#nickname-error');
+nickname.maxLength = signupRules.displayName.maxLength;
+document.querySelector('#nickname-hint').textContent = signupRules.displayName.hint;
+
+const showNicknameStatus = setupNicknameCheck(nickname);
+
+function showNicknameError(message = '') {
+  nicknameError.textContent = message;
+  nicknameError.hidden = !message;
+  nickname.setAttribute('aria-invalid', String(Boolean(message)));
+  if (message) nickname.focus();
+}
+
+document.querySelector('#edit-nickname').addEventListener('click', () => {
+  accountMenu.open = false;
+  nickname.value = document.querySelector('#display-name').textContent;
+  showNicknameError();
+  showNicknameStatus();
+  nicknameDialog.showModal();
+});
+nickname.addEventListener('input', () => showNicknameError());
+nicknameForm.querySelector('.nickname-check').addEventListener('click', () => showNicknameError());
+nicknameForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const save = nicknameForm.querySelector('[type="submit"]');
+  if (save.disabled) return;
+  if (!signupRules.displayName.pattern.test(nickname.value)) {
+    showNicknameError(signupRules.displayName.message);
+    return;
+  }
+  save.disabled = true;
+  try {
+    const { user } = await api('/me', { displayName: nickname.value }, 'PATCH');
+    document.querySelector('#display-name').textContent = user.displayName;
+    nicknameDialog.close();
+    // Team pages also show the name in lists. The roulette keeps its menus without a reload.
+    if (/^\/teams(\/|$)/.test(location.pathname)) location.reload();
+  } catch (error) {
+    showNicknameError(error.code ? error.message : '닉네임을 바꿀 수 없습니다. 다시 시도해 주세요.');
+  } finally {
+    save.disabled = false;
+  }
+});
+
+function askLogin(message) {
+  loginDialog.querySelector('#login-dialog-message').textContent = message;
+  loginDialog.showModal();
 }
 
 for (const button of teamTriggers) {
-  if (teamNotice) {
-    button.setAttribute('aria-controls', 'team-notice');
-    button.setAttribute('aria-expanded', 'false');
-  } else {
-    button.setAttribute('aria-controls', 'team-login-dialog');
-    button.setAttribute('aria-haspopup', 'dialog');
-  }
   button.addEventListener('click', async () => {
-    if (await signedIn) {
-      if (location.pathname !== '/teams') location.assign('/teams');
-    } else if (teamNotice) {
-      const open = teamNotice.inert || noticeTrigger !== button;
-      noticeTrigger = button;
-      showTeamNotice(open);
-      if (open) teamNotice.focus({ preventScroll: true });
-    } else {
-      teamLoginDialog.showModal();
+    if (!await signedIn) {
+      if (!document.querySelector('dialog[open]')) askLogin(button.dataset.loginMessage);
+    } else if (location.pathname !== '/teams') {
+      location.assign('/teams');
     }
   });
 }
+// A mouse opens the menu by pointing at it. Touch and keyboard still use the button.
+let menuTimer;
+accountMenu.addEventListener('pointerenter', ({ pointerType }) => {
+  if (pointerType !== 'mouse') return;
+  clearTimeout(menuTimer);
+  accountMenu.open = true;
+});
+accountMenu.addEventListener('pointerleave', ({ pointerType }) => {
+  if (pointerType !== 'mouse') return;
+  // Leaves time to cross the gap between the button and the menu.
+  menuTimer = setTimeout(() => { accountMenu.open = false; }, 250);
+});
+accountSummary.addEventListener('click', (event) => {
+  // The menu is already open under a mouse, so a click must not close it.
+  if (event.pointerType === 'mouse' && accountMenu.open) event.preventDefault();
+});
 document.addEventListener('click', (event) => {
   if (!accountMenu.contains(event.target)) accountMenu.open = false;
-  if (teamNotice && !teamNotice.inert && !teamNotice.contains(event.target) &&
-      !event.target.closest('[data-team-trigger], dialog')) showTeamNotice(false);
 });
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
@@ -93,71 +177,48 @@ document.addEventListener('keydown', (event) => {
     accountMenu.open = false;
     accountSummary.focus({ preventScroll: true });
   }
-  if (teamNotice && !teamNotice.inert) {
-    showTeamNotice(false);
-    noticeTrigger.focus({ preventScroll: true });
-  }
 });
 
-function showMeetingsError(error) {
-  if (error.code === 'AUTH_REQUIRED') {
-    meetingsStatus.textContent = '회의를 보려면 로그인해 주세요.';
-    meetingsLogin.hidden = false;
-    meetingsTeams.hidden = true;
-    teamField.hidden = true;
-  } else {
-    meetingsStatus.textContent = '회의를 불러올 수 없습니다. 다시 시도해 주세요.';
-  }
+if (/^\/teams(\/|$)/.test(location.pathname)) {
+  const current = /\/board\/?$/.test(location.pathname) ? meetingsButton
+    : document.querySelector('.masthead [data-team-trigger]');
+  current.setAttribute('aria-current', 'true');
 }
 
-async function loadMeetings() {
-  const request = ++meetingRequest;
-  const teamPath = `/teams/${teamSelect.value}`;
-  meetingsList.hidden = true;
-  meetingsList.replaceChildren();
-  meetingsStatus.textContent = '회의를 불러오는 중입니다.';
-  try {
-    const { meetings } = await api(teamPath);
-    if (request !== meetingRequest || !meetingsDialog.open) return;
-    for (const meeting of meetings) {
-      const item = document.createElement('li');
-      const link = document.createElement('a');
-      link.href = `${teamPath}/meetings/${meeting.id}`;
-      link.textContent = meeting.title;
-      item.append(link);
-      meetingsList.append(item);
-    }
-    meetingsList.hidden = meetings.length === 0;
-    meetingsStatus.textContent = meetings.length ? '' : '이 팀에 등록된 회의가 없습니다.';
-  } catch (error) {
-    if (request === meetingRequest && meetingsDialog.open) showMeetingsError(error);
-  }
-}
-
-teamSelect.addEventListener('change', loadMeetings);
-document.querySelector('[data-dialog="meetings"]').addEventListener('click', async () => {
-  const request = ++meetingRequest;
-  teamField.hidden = true;
-  meetingsList.hidden = true;
-  meetingsLogin.hidden = true;
-  meetingsTeams.hidden = true;
-  meetingsStatus.textContent = '내 팀을 불러오는 중입니다.';
+function showMeetingsDialog(message, link) {
+  meetingsStatus.textContent = message;
+  meetingsTeams.hidden = link !== meetingsTeams;
   meetingsDialog.showModal();
+}
+
+// Opening it from its own button keeps a second click from closing and reopening the list.
+meetingsButton.popoverTargetElement = meetingsPopover;
+meetingsButton.addEventListener('click', async (event) => {
+  event.preventDefault();
+  const request = ++meetingRequest;
+  if (meetingsPopover.matches(':popover-open')) {
+    meetingsPopover.hidePopover();
+    return;
+  }
   try {
     const { teams } = await api('/teams');
-    if (request !== meetingRequest || !meetingsDialog.open) return;
-    meetingsTeams.hidden = false;
+    if (request !== meetingRequest || document.querySelector('dialog[open]')) return;
     if (teams.length === 0) {
-      meetingsStatus.textContent = '소속 팀이 없습니다. 팀을 만들거나 초대 코드로 참여해 주세요.';
+      showMeetingsDialog('아직 소속된 팀이 없습니다.\n팀을 만들거나 초대 코드로 참여해 주세요.', meetingsTeams);
       return;
     }
-    teamSelect.replaceChildren(...teams.map((team) => new Option(team.name, team.id)));
-    teamField.hidden = false;
-    await loadMeetings();
+    meetingsPopover.replaceChildren(...teams.map((team) => {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = `/teams/${team.id}/board`;
+      link.textContent = team.name;
+      item.append(link);
+      return item;
+    }));
+    meetingsPopover.showPopover({ source: meetingsButton });
   } catch (error) {
-    if (request === meetingRequest && meetingsDialog.open) showMeetingsError(error);
+    if (request !== meetingRequest || document.querySelector('dialog[open]')) return;
+    if (error.code === 'AUTH_REQUIRED') askLogin('게시판을 보려면 로그인이 필요합니다.');
+    else showMeetingsDialog('게시판을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.');
   }
 });
-
-const aboutDialog = document.querySelector('#about-dialog');
-document.querySelector('[data-dialog="about"]').addEventListener('click', () => aboutDialog.showModal());

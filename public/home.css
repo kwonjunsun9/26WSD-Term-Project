@@ -1,4 +1,25 @@
 @font-face {
+  font-family: "Pretendard";
+  src: url("/fonts/Pretendard-Regular.subset.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Pretendard";
+  src: url("/fonts/Pretendard-SemiBold.subset.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Pretendard";
+  src: url("/fonts/Pretendard-Bold.subset.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
   font-family: "Kakao Big Sans";
   src: url("/fonts/KakaoBigSans-Regular.woff2") format("woff2");
   font-style: normal;
@@ -21,58 +42,91 @@
 }
 :root {
   color-scheme: light;
-  --bg: #f6f7f9;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --ink: #202631;
-  --muted: #555c6a;
-  --line: #cfd3db;
-  --line-strong: #abb3c1;
+  --soft: #f5f5f7;
+  --ink: #1d1d1f;
+  --muted: #5c5c63;
+  --line: #dedee3;
+  --line-strong: #a5a5ad;
   --error: #a13131;
   --header-height: 77px;
-  --control-height: 44px;
+  --control-height: 48px;
   --action-height: 48px;
   --tab-height: 56px;
   --gap-small: 8px;
-  --gap-medium: 12px;
+  --gap-medium: 16px;
   --gap-large: 16px;
-  --accent: #f5ca45;
-  --on-accent: #282313;
-  --home-accent: #5aceb1;
-  --home-accent-hover: #49bea1;
-  --home-accent-ink: #172525;
-  --input-focus-border: #26836e;
-  --button-subtle: #e9ebef;
-  --button-hover: #dce0e6;
-  --button-accent-hover: #efbd28;
-  --signature: #885400;
-  --join-bg: #252c39;
+  --home-accent: #8f9cff;
+  --home-accent-hover: #7f8efa;
+  --home-accent-ink: #020202;
+  --accent-text: #4f62dc;
+  --slot: #485edb;
+  --tint: #e9edff;
+  --tint-ink: #394eb3;
+  --good: #dff6ec;
+  --good-ink: #17604c;
+  --heat-low: #e9edff;
+  --heat-high: #a9b8ff;
+  --heat-ink: #26346d;
+  --heat-all: #485edb;
+  --heat-all-ink: #ffffff;
+  --input-focus-border: #6678ef;
+  --button-subtle: #f5f5f7;
+  --button-hover: #e4e4e8;
+  --disabled: #e6e6ea;
+  --disabled-ink: #6b6b73;
+  --signature: #1d1d1f;
+  --join-bg: #1d1d1f;
   --join-ink: #ffffff;
-  --wheel-shadow: #2026311a;
-  font-family: "Kakao Big Sans", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --wheel-shadow: #0202021a;
+  --backdrop: #14142266;
+  --slot-a: #52afe0;
+  --slot-b: #f57270;
+  --slot-c: #f9df58;
+  --slot-d: #b2d5e5;
+  --slot-e: #acd956;
+  --slot-f: #f5a55f;
+  --slot-ink: #020202;
+  --title-font: "Kakao Big Sans", "Pretendard", "Malgun Gothic", sans-serif;
+  font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
   background: var(--bg);
   color: var(--ink);
   scroll-padding-block-start: calc(var(--header-height) + var(--gap-medium));
 }
 :root[data-dark] {
   color-scheme: dark;
-  --bg: #363940;
+  --bg: #2e3138;
   --surface: #2e3138;
-  --ink: #f3f4fa;
+  --soft: #383b47;
+  --ink: #f5f5f7;
   --muted: #c6cbd7;
-  --line: #626876;
-  --line-strong: #747d90;
+  --line: #555963;
+  --line-strong: #7f8596;
   --error: #ffb3ae;
-  --accent: #f6cd55;
-  --home-accent: #64e4c4;
-  --home-accent-hover: #52d5b5;
-  --input-focus-border: var(--home-accent);
-  --button-subtle: #505661;
-  --button-hover: #5c626f;
-  --button-accent-hover: #f5c63f;
-  --signature: #f6cd55;
-  --join-bg: #e6e9f3;
-  --join-ink: #242b37;
+  --home-accent: #96a4ff;
+  --home-accent-hover: #a9b4ff;
+  --accent-text: #b3beff;
+  --slot: #96a4ff;
+  --tint: #374171;
+  --tint-ink: #bdcaff;
+  --good: #16483e;
+  --good-ink: #a3efda;
+  --heat-low: #363f60;
+  --heat-high: #5d6da9;
+  --heat-ink: #ffffff;
+  --heat-all: #bdcaff;
+  --heat-all-ink: #1d1d1f;
+  --input-focus-border: #96a4ff;
+  --button-subtle: #454955;
+  --button-hover: #555963;
+  --disabled: #444750;
+  --disabled-ink: #a6abb8;
+  --signature: #bdcaff;
+  --join-bg: #f5f5f7;
+  --join-ink: #1d1d1f;
   --wheel-shadow: #171b2459;
+  --backdrop: #0c0d129c;
 }
 * {
   box-sizing: border-box;
@@ -80,12 +134,25 @@
 [hidden] {
   display: none !important;
 }
+/* Keeps the place of the scrollbar, so that the top bar does not move between short and long pages. */
+html {
+  scrollbar-gutter: stable;
+}
+html,
+body {
+  overflow-x: clip;
+}
+h1,
+h2 {
+  text-wrap: balance;
+}
 body {
   margin: 0;
   min-block-size: 100vh;
   min-block-size: 100dvh;
   display: flex;
   flex-direction: column;
+  word-break: keep-all;
 }
 button,
 input {
@@ -104,7 +171,10 @@ button:active:not(:disabled) {
   transform: scale(0.97);
 }
 button:disabled {
-  cursor: wait;
+  border-color: transparent;
+  background: var(--disabled);
+  color: var(--disabled-ink);
+  cursor: not-allowed;
 }
 button:focus-visible,
 a:focus-visible,
@@ -147,7 +217,7 @@ input:focus-visible,
   justify-self: center;
   display: flex;
   align-items: center;
-  gap: clamp(4px, 1.35vw, 20px);
+  gap: clamp(4px, 1.35vw, 24px);
 }
 .nav-item {
   --tab-icon-bg: var(--surface);
@@ -155,7 +225,7 @@ input:focus-visible,
   align-items: center;
   justify-content: center;
   min-height: var(--control-height);
-  padding: 0 clamp(8px, 1.1vw, 15px);
+  padding: 0 clamp(8px, 1.1vw, 16px);
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -171,7 +241,7 @@ input:focus-visible,
   --tab-icon-bg: var(--button-subtle);
   background: var(--button-subtle);
 }
-.nav-item[aria-current="page"] {
+.nav-item[aria-current] {
   --tab-icon-bg: color-mix(in srgb, var(--home-accent) 20%, var(--surface));
   background: var(--tab-icon-bg);
 }
@@ -209,7 +279,7 @@ input:focus-visible,
 .account {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   white-space: nowrap;
 }
 .account-menu {
@@ -222,15 +292,22 @@ input:focus-visible,
 .account-menu summary::-webkit-details-marker {
   display: none;
 }
+.account-menu::details-content {
+  opacity: 0;
+  transition: opacity 0.18s ease, content-visibility 0.18s allow-discrete;
+}
+.account-menu[open]::details-content {
+  opacity: 1;
+}
 .account-panel {
   position: absolute;
   z-index: 6;
-  inset: calc(100% + 11px) 0 auto auto;
-  width: min(248px, calc(100vw - 36px));
+  inset: calc(100% + 12px) 0 auto auto;
+  width: 248px;
   max-height: calc(100dvh - var(--header-height) - 12px);
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 24px;
   background: var(--surface);
   box-shadow: 0 12px 28px var(--wheel-shadow);
   font-size: 14px;
@@ -248,8 +325,8 @@ input:focus-visible,
   height: 42px;
   place-items: center;
   border-radius: 50%;
-  background: light-dark(#e6f6f1, #344c4b);
-  color: light-dark(#275d51, #8eead4);
+  background: var(--tint);
+  color: var(--tint-ink);
 }
 .account-identity {
   min-width: 0;
@@ -262,6 +339,117 @@ input:focus-visible,
   font-size: 16px;
   font-weight: 700;
 }
+.account-name {
+  display: flex;
+  align-items: center;
+}
+.nickname-edit {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-block: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+/* A larger area to tap than the icon shows. */
+.nickname-edit::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.nickname-edit:hover {
+  color: var(--ink);
+}
+.nickname-edit svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.nickname-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.nickname-form label {
+  font-size: 15px;
+  font-weight: 700;
+}
+.nickname-form input {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 16px;
+}
+.nickname-form input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+.nickname-form p {
+  margin: 0;
+  font-size: 14px;
+}
+#nickname-error {
+  color: var(--error);
+}
+/* The check button sits inside the field, like the join button of the invite field. */
+.nickname-row {
+  position: relative;
+  display: grid;
+}
+.nickname-row input#register-nickname,
+.nickname-row input#nickname {
+  width: 100%;
+  min-width: 0;
+  padding-right: 96px;
+  text-overflow: ellipsis;
+}
+button.nickname-check {
+  position: absolute;
+  inset: 5px 5px 5px auto;
+  min-height: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--button-hover);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* The whole height of the field can be tapped. */
+button.nickname-check::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+button.nickname-check:hover {
+  background: color-mix(in srgb, var(--line-strong) 30%, var(--button-hover));
+}
+p.nickname-status {
+  margin: 0;
+  color: var(--error);
+  font-size: 14px;
+}
+p.nickname-status.is-free {
+  color: var(--accent-text);
+}
+.nickname-status:empty {
+  display: none;
+}
+.nickname-form .dialog-actions {
+  margin-top: 8px;
+}
 #account-username {
   margin-top: 4px;
   color: var(--muted);
@@ -269,18 +457,18 @@ input:focus-visible,
 }
 .account-actions {
   margin: 0;
-  padding: 6px 10px;
+  padding: 8px;
   list-style: none;
 }
 .account-action {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 8px;
   width: 100%;
   min-height: var(--control-height);
   padding: 0 var(--gap-small);
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: transparent;
   color: var(--ink);
   font-weight: 700;
@@ -390,8 +578,8 @@ input:focus-visible,
 }
 .hero-intro {
   display: grid;
-  padding-inline: clamp(8px, 1.4vw, 20px);
-  gap: clamp(14px, 2.5vh, 24px);
+  padding-inline: clamp(8px, 1.4vw, 24px);
+  gap: clamp(16px, 2.5vh, 24px);
 }
 .hero-lead,
 .hero-signoff {
@@ -422,10 +610,10 @@ h1 {
   text-decoration: none;
 }
 .hero-title-link span {
-  color: var(--home-accent);
+  color: var(--accent-text);
 }
 .hero-controls {
-  margin-block-start: clamp(32px, 6.5vh, 60px);
+  margin-block-start: clamp(32px, 6.5vh, 56px);
   text-align: center;
 }
 .invite-form {
@@ -446,11 +634,11 @@ h1 {
   align-items: center;
   gap: var(--gap-small);
   min-height: 64px;
-  padding: 7px;
+  padding: 8px;
   background: var(--surface);
   border: 1px solid var(--line-strong);
-  border-radius: 21px;
-  box-shadow: 0 3px 9px var(--wheel-shadow);
+  border-radius: 999px;
+  box-shadow: 0 4px 8px var(--wheel-shadow);
 }
 .invite-field:focus-within {
   border-color: var(--input-focus-border);
@@ -473,11 +661,12 @@ h1 {
   min-height: var(--control-height);
   padding: 0 var(--gap-medium);
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
 }
+/* The field around the input shows the focus. */
 .invite-field input:focus-visible {
-  outline-offset: -3px;
+  outline: 0;
 }
 .invite-field input::placeholder {
   color: var(--muted);
@@ -498,7 +687,7 @@ h1 {
 }
 .join-button {
   min-height: var(--action-height);
-  padding: 0 20px;
+  padding: 0 24px;
   border: 0;
   background: var(--join-bg);
   color: var(--join-ink);
@@ -506,7 +695,7 @@ h1 {
   font-weight: 700;
   white-space: nowrap;
 }
-.join-button:hover {
+.join-button:hover:not(:disabled) {
   filter: brightness(1.15);
 }
 .join-status {
@@ -536,7 +725,7 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 22px;
+  padding: 0 24px;
   font-size: 15px;
   font-weight: 700;
   text-decoration: none;
@@ -545,123 +734,212 @@ h1 {
 .action[aria-expanded="true"] {
   background: var(--button-hover);
 }
-.action.primary {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.action.primary:hover {
-  background: var(--button-accent-hover);
-}
 .account,
-.hero-controls .action.primary {
+.action.primary {
   background: var(--home-accent);
   color: var(--home-accent-ink);
 }
 .account:hover,
-.hero-controls .action.primary:hover {
+.action.primary:hover {
   background: var(--home-accent-hover);
-}
-.team-notice {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 14px;
-  width: fit-content;
-  max-width: 100%;
-  margin: 17px auto 0;
-  padding: 8px 10px 8px 17px;
-  border: 1px solid var(--line);
-  border-radius: 17px;
-  background: var(--surface);
-  box-shadow: 0 8px 26px var(--wheel-shadow);
-}
-.team-notice[inert] {
-  visibility: hidden;
-}
-.team-notice::before {
-  content: "";
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  top: -6px;
-  left: calc(50% + 78px);
-  transform: rotate(45deg);
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
-  background: var(--surface);
-}
-.team-notice p {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 700;
 }
 dialog {
   width: min(410px, calc(100% - 44px));
-  padding: 26px;
+  padding: 24px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--surface);
   color: var(--ink);
 }
+/* An opened dialog has the focus itself, see site.js. */
+dialog:focus-visible {
+  outline: none;
+}
 dialog::backdrop {
-  background: #171c2b66;
+  background: var(--backdrop);
+}
+/* Popups rise a little when they open. On phones, where they sit at the bottom, they slide in. */
+dialog[open] {
+  animation: dialog-rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+dialog[open]::backdrop {
+  animation: dialog-fade 0.2s ease-out;
+}
+/* With a popup over another one, only the upper one darkens the page. */
+dialog[open]:has(~ dialog[open])::backdrop {
+  background: transparent;
+}
+dialog[open] ~ dialog[open]::backdrop {
+  animation: none;
+}
+@keyframes dialog-rise {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.96;
+  }
+}
+@keyframes dialog-slide {
+  from {
+    translate: 0 100%;
+  }
+}
+@keyframes dialog-fade {
+  from {
+    opacity: 0;
+  }
 }
 dialog h2 {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 22px;
+}
+.dialog-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-medium);
+  margin-bottom: var(--gap-medium);
+}
+.dialog-title-row form {
+  flex: none;
+  margin: 0;
+}
+.dialog-x {
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  margin-right: -12px;
+  background: transparent;
+  color: var(--muted);
+  font: 24px/1 sans-serif;
+}
+.dialog-x:hover {
+  color: var(--ink);
+}
+.dialog-x:disabled {
+  background: transparent;
+  color: var(--disabled-ink);
 }
 dialog p {
   color: var(--muted);
   line-height: 1.6;
 }
+#meetings-status {
+  white-space: pre-line;
+}
 .dialog-actions {
-  margin-top: 19px;
+  margin-top: 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  justify-content: flex-end;
+  gap: 8px;
 }
-.meetings-team label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 14px;
-  font-weight: 700;
+/* Short labels would make the round buttons a circle. */
+.dialog-actions button {
+  min-width: 76px;
 }
-.meetings-team select {
-  width: 100%;
-  min-height: var(--control-height);
-  padding: 0 var(--gap-medium);
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--bg);
-  color: var(--ink);
-  font: inherit;
-}
-.meetings-team select:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-#meetings-status:empty {
+.dialog-actions:not(:has(> :not([hidden]))) {
   display: none;
 }
-.home-meetings-list {
-  margin: var(--gap-medium) 0 0;
-  padding: 0;
+.dialog-actions .login {
+  border-radius: 999px;
+  background: var(--join-bg);
+  color: var(--join-ink);
+  font-size: 15px;
+}
+.dialog-actions .login:hover {
+  opacity: 0.85;
+}
+/* Stays in the middle on phones too, unlike the other dialogs. */
+.login-dialog {
+  inset: 0;
+  width: min(468px, calc(100% - 44px));
+  height: fit-content;
+  margin: auto;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+.login-dialog .dialog-x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  margin: 0;
+}
+.login-dialog p {
+  margin: 8px 0 0;
+  font-size: 17px;
+}
+.login-dialog .login-logo {
+  margin: 0 0 24px;
+  color: var(--ink);
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.065em;
+  text-align: center;
+}
+.login-dialog h2 {
+  font-size: 28px;
+}
+.login-dialog-link {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  margin-top: 24px;
+  border-radius: 999px;
+  background: var(--home-accent);
+  color: var(--home-accent-ink);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.login-dialog-link:hover {
+  background: var(--home-accent-hover);
+}
+.masthead [data-dialog="meetings"] {
+  anchor-name: --meetings-trigger;
+}
+.meetings-popover {
+  position: fixed;
+  position-anchor: --meetings-trigger;
+  inset: auto;
+  top: calc(var(--header-height) + 8px);
+  left: calc(50% - 112px);
+  top: calc(anchor(bottom, var(--header-height)) + 8px);
+  left: clamp(12px, calc(anchor(center, 50%) - 112px), 100% - 236px);
+  width: min(224px, 100% - 24px);
+  max-height: 50dvh;
+  margin: 0;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 8px 28px var(--wheel-shadow);
   list-style: none;
 }
-.home-meetings-list li + li {
-  border-top: 1px solid var(--line);
-}
-.home-meetings-list a {
+.meetings-popover a {
   display: flex;
   align-items: center;
   min-height: var(--control-height);
-  padding: var(--gap-small) 4px;
+  padding: var(--gap-small) var(--gap-large);
+  border-radius: 12px;
   color: var(--ink);
   overflow-wrap: anywhere;
-  text-underline-offset: 0.2em;
+  text-decoration: none;
+}
+.meetings-popover a:hover {
+  background: var(--button-subtle);
+}
+.meetings-popover a:focus-visible {
+  outline-offset: -2px;
 }
 @media (max-width: 900px) {
   .shell {
@@ -709,24 +987,27 @@ dialog p {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 4px;
     min-height: var(--tab-height);
     padding: 4px;
-    border-radius: 16px;
+    border-radius: 12px;
     font-size: 13px;
     line-height: 1.25;
   }
   .nav-item[aria-expanded="true"] {
     color: var(--signature);
   }
-  .header-wordmark,
-  .header-about {
+  .header-wordmark {
     display: none;
   }
   :is(.workspace-page, .food-picker-page) .header-wordmark {
     display: inline-flex;
     grid-area: 1 / 2;
     font-size: 20px;
+  }
+  .meetings-popover {
+    top: auto;
+    bottom: calc(var(--mobile-nav-height) + 8px);
   }
   .tab-icon {
     position: relative;
@@ -783,31 +1064,11 @@ dialog p {
     height: 5px;
     border-radius: 5px 5px 2px 2px;
   }
-  .tab-meetings {
-    width: 20px;
-    height: 18px;
-    margin-block: 2px;
-    border: 1.5px solid currentColor;
-    border-radius: 4px;
-  }
-  .tab-meetings::before {
-    content: "";
-    position: absolute;
-    top: 4px;
-    left: 0;
-    right: 0;
-    border-top: 1.5px solid;
-  }
-  .tab-meetings::after {
-    content: "";
-    position: absolute;
-    top: -3px;
-    left: 4px;
-    width: 1.5px;
-    height: 4px;
-    border-radius: 1px;
-    background: currentColor;
-    box-shadow: 7px 0 currentColor;
+  .tab-board {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
   }
   .utilities {
     display: contents;
@@ -823,13 +1084,11 @@ dialog p {
     grid-area: 1 / 3;
     justify-self: end;
   }
-  #account-link {
+  #account-link,
+  .account-menu summary {
     width: var(--control-height);
     padding: 0;
     justify-content: center;
-  }
-  .account-menu summary {
-    padding-inline: var(--gap-medium);
   }
   .account-text {
     display: none;
@@ -839,28 +1098,28 @@ dialog p {
     justify-self: start;
   }
   .hero-intro {
-    gap: 14px;
+    gap: 16px;
   }
   h1 {
     font-size: clamp(49px, 15.5vw, 92px);
   }
   .hero-controls {
-    margin-block-start: 42px;
+    margin-block-start: 40px;
   }
   .invite-field {
     gap: 4px;
     min-height: 58px;
-    padding: 5px;
+    padding: 4px;
   }
   .invite-field input {
-    padding-inline: 9px;
+    padding-inline: 8px;
     font-size: 16px;
   }
   .invite-field input::placeholder {
     font-size: 13px;
   }
   .join-button {
-    padding-inline: 12px;
+    padding-inline: 16px;
     font-size: 13px;
   }
   .actions {
@@ -882,12 +1141,116 @@ dialog p {
     border-radius: 24px 24px 0 0;
     border-block-end: 0;
   }
+  dialog[open]:not(.login-dialog, .result-dialog, .add-dialog) {
+    animation: dialog-slide 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  button {
+  dialog[open],
+  dialog[open]:not(.login-dialog, .result-dialog, .add-dialog),
+  dialog[open]::backdrop {
+    animation: none;
+  }
+  button,
+  .account-menu::details-content {
     transition: none;
   }
   button:active:not(:disabled) {
     transform: none;
   }
+}
+
+/* Opening animation of the home page, see intro.js. */
+.intro {
+  display: none;
+}
+[data-intro="play"] .intro,
+[data-intro="move"] .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--bg);
+}
+[data-intro="move"] .intro {
+  animation: intro-reveal 0.5s ease-in-out 0.2s both;
+}
+.intro p {
+  margin: 0;
+  font-size: clamp(76px, 11.5vw, 156px);
+  line-height: 1;
+  letter-spacing: -0.065em;
+  white-space: nowrap;
+  transform-origin: 0 0;
+  animation: intro-name 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.intro span {
+  display: inline-block;
+  color: var(--accent-text);
+  transform-origin: 50% 90%;
+  animation: intro-mark 0.5s cubic-bezier(0.3, 1.7, 0.5, 1) 0.75s both;
+}
+[data-intro="move"] .intro span {
+  animation: intro-fade 0.25s ease-in 0.4s both;
+}
+/* The moving name stands in for the title until it arrives. */
+[data-intro="play"] .hero-title-link,
+[data-intro="move"] .hero-title-link {
+  opacity: 0;
+}
+[data-intro="settle"] .hero-title-link span {
+  display: inline-block;
+  transform-origin: 50% 90%;
+  animation: intro-mark 0.45s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+[data-intro="settle"] .invite-field {
+  animation: intro-focus 1s ease-out both;
+}
+@keyframes intro-name {
+  from {
+    opacity: 0;
+    transform: translateY(0.25em);
+  }
+}
+@keyframes intro-mark {
+  from {
+    opacity: 0;
+    transform: translateY(-0.4em) scale(0.3) rotate(-18deg);
+  }
+}
+@keyframes intro-reveal {
+  to {
+    background: transparent;
+  }
+}
+@keyframes intro-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes intro-focus {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--home-accent) 70%, transparent);
+  }
+  30% {
+    transform: scale(1.03);
+  }
+  75% {
+    box-shadow: 0 0 0 22px transparent;
+  }
+}
+@media (max-width: 680px) {
+  .intro p {
+    font-size: clamp(58px, 19vw, 112px);
+  }
+}
+
+/* The title font is for the logo, page titles and the roulette result. */
+h1,
+.header-wordmark,
+.intro p,
+.login-logo {
+  font-family: var(--title-font);
 }

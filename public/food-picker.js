@@ -1,7 +1,11 @@
 import './site.js';
+import { setupMeal } from './meeting-meal.js';
 import { menus, variantsByMenu, allOccasions, allCuisines, filterRows } from './food-picker-menus.js';
 
 const root = document.getElementById('food-picker');
+// Set on the meal page of a meeting, which shares this picker.
+const meetingPath = /^(\/teams\/\d+\/meetings\/\d+)\/meal\/?$/.exec(location.pathname)?.[1];
+let meal;
 const filters = { occasion: allOccasions, cuisine: allCuisines };
 const maxCandidates = 12;
 const capacityMessage = '최대 12개까지 담을 수 있습니다. 메뉴를 추가하고 싶으시면 하나를 삭제해주세요.';
@@ -11,7 +15,7 @@ const menuCharacters = new Intl.Segmenter('ko', { granularity: 'grapheme' });
 const toastFadeDuration = 180;
 const palette = ['a', 'b', 'c', 'd', 'e', 'f'];
 const recentMenuLimit = 10;
-const recentMenuStorageKey = 'do-eat-recent-menus';
+const recentMenuStorageKey = `do-eat-recent-menus${meetingPath ? `:${meetingPath}` : ''}`;
 const recentDateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeZone: 'Asia/Seoul' });
 const candidateList = root.querySelector('.candidate-list');
 const catalogCount = root.querySelector('.catalog-count');
@@ -51,6 +55,7 @@ const returnFromResult = resultDialog.querySelector('.result-return');
 const spin = root.querySelector('.spin-button');
 const spinText = spin.querySelector('span');
 const reset = root.querySelector('.reset-button');
+const addDialog = root.querySelector('.add-dialog');
 const customForm = root.querySelector('.custom-form');
 const customInput = customForm.elements.menu;
 const customAdd = root.querySelector('.custom-add');
@@ -121,8 +126,12 @@ function matchingOptions() {
   ));
 }
 
+function isPicked(menu) {
+  return meal ? meal.isPicked(menu) : selected.includes(menu);
+}
+
 function remainingMatches() {
-  return matchingOptions().map(({ menu }) => menu).filter((menu) => !selected.includes(menu));
+  return matchingOptions().map(({ menu }) => menu).filter((menu) => !isPicked(menu));
 }
 
 function renderCatalog() {
@@ -141,15 +150,19 @@ function updateMenuOptions() {
   randomAdd.setAttribute('aria-disabled', String(spinning || remainingMatches().length === 0));
   customAdd.setAttribute('aria-disabled', String(spinning));
   for (const { menu, button, mark } of [...menuOptions, ...dialogOptions]) {
-    const added = selected.includes(menu);
+    const added = isPicked(menu);
     button.setAttribute('aria-pressed', String(added));
     button.setAttribute('aria-disabled', String(spinning));
     mark.textContent = added ? '✓' : '+';
   }
-  for (const button of selectedList.children) button.setAttribute('aria-disabled', String(spinning));
+  if (!meal) for (const button of selectedList.children) button.setAttribute('aria-disabled', String(spinning));
 }
 
 function renderSelected() {
+  if (meal) {
+    meal.renderProposals();
+    return;
+  }
   const empty = selected.length === 0;
   selectedList.hidden = empty;
   selectedEmpty.hidden = !empty;
@@ -179,6 +192,7 @@ function renderSelected() {
 }
 
 function toggleMenu(menu) {
+  if (meal) return meal.choose(menu);
   if (spinning) return false;
   const added = selected.includes(menu);
   if (!added && selected.length === maxCandidates) {
@@ -296,13 +310,17 @@ function orientWheelLabels() {
 }
 
 function renderStatus() {
+  if (meal && !spinning) {
+    meal.renderStatus();
+    return;
+  }
   const disabled = String(spinning || selected.length === 0);
   spin.setAttribute('aria-disabled', disabled);
   reset.setAttribute('aria-disabled', disabled);
   selectedClear.setAttribute('aria-disabled', disabled);
   spinText.textContent = spinning ? '돌리는 중…' : '룰렛 돌리기';
   if (spinning) {
-    result.textContent = '메뉴를 뽑고 있어요.';
+    result.textContent = '메뉴를 뽑는 중입니다.';
   } else if (winner) {
     const name = document.createElement('strong');
     name.textContent = winner.name;
@@ -353,6 +371,18 @@ randomAdd.addEventListener('click', () => {
   toggleMenu(candidates[Math.floor(Math.random() * candidates.length)]);
 });
 
+root.querySelector('.add-menu').addEventListener('click', () => {
+  if (spinning) return;
+  addDialog.append(pickerToast);
+  addDialog.showModal();
+});
+addDialog.querySelector('.popup-close').addEventListener('click', () => addDialog.close());
+addDialog.addEventListener('close', () => {
+  root.prepend(pickerToast);
+  customForm.reset();
+  setCustomMessage('');
+});
+
 customInput.addEventListener('beforeinput', (event) => {
   if (!event.cancelable || event.isComposing || event.inputType !== 'insertText' || !event.data) return;
   const { value, selectionStart, selectionEnd } = customInput;
@@ -373,7 +403,7 @@ customForm.addEventListener('submit', (event) => {
     customInput.focus();
     return;
   }
-  if (selected.length >= maxCandidates) {
+  if (!meal && selected.length >= maxCandidates) {
     showPickerToast(capacityMessage);
     return;
   }
@@ -385,19 +415,16 @@ customForm.addEventListener('submit', (event) => {
   }
   const menu = menuFromName(name);
   const key = nameKey(menu.name);
-  if (selected.some((menu) => nameKey(menu.name) === key)) {
-    setCustomMessage(`${menu.name} 메뉴가 이미 룰렛에 있어요.`, true);
+  if (!meal && selected.some((menu) => nameKey(menu.name) === key)) {
+    setCustomMessage(`${menu.name} 메뉴가 이미 룰렛에 있습니다.`, true);
     customInput.focus();
     return;
   }
-  toggleMenu(menu);
-  customInput.value = '';
-  customInput.focus();
+  if ((meal && isPicked(menu)) || toggleMenu(menu)) addDialog.close();
 });
 
 reset.addEventListener('click', () => {
   if (spinning || selected.length === 0) return;
-  customForm.reset();
   setSelected([]);
 });
 
@@ -545,9 +572,8 @@ function fitResultDish() {
 
 window.addEventListener('resize', fitResultDish);
 
-async function spinWheel() {
+async function spinWheel(index) {
   if (spinning || selected.length === 0) return;
-  const index = Math.floor(Math.random() * selected.length);
   const target = angleUnderPointer(index);
   const distance = (target - rotation % 360 + 360) % 360;
   const finalRotation = rotation + 4 * 360 + distance;
@@ -583,12 +609,17 @@ async function spinWheel() {
   document.fonts.ready.then(fitResultDish);
 }
 
-spin.addEventListener('click', spinWheel);
+function startSpin() {
+  if (meal) meal.startSpin();
+  else spinWheel(Math.floor(Math.random() * selected.length));
+}
+
+spin.addEventListener('click', startSpin);
 
 reroll.addEventListener('click', () => {
   resultDialog.close();
   spin.scrollIntoView({ block: 'nearest' });
-  spinWheel();
+  startSpin();
 });
 
 returnFromResult.addEventListener('click', () => resultDialog.close());
@@ -598,5 +629,25 @@ resultDialog.addEventListener('close', () => {
 });
 
 renderCatalog();
-renderWheel();
 renderRecentMenus();
+if (meetingPath) {
+  root.inert = true;
+  try {
+    meal = await setupMeal(meetingPath, {
+      root, menuFromName, setSelected, spinWheel, showToast: showPickerToast, isSpinning: () => spinning,
+    });
+    selected = meal.menus;
+  } catch (error) {
+    if (error.code === 'AUTH_REQUIRED') location.replace('/login');
+    // The meeting page explains it to people outside the team.
+    if (error.code === 'TEAM_FORBIDDEN') location.replace(meetingPath);
+    const message = document.createElement('p');
+    message.className = 'picker-error';
+    message.setAttribute('role', 'alert');
+    message.textContent = error.code ? error.message : '식사 메뉴를 불러오지 못했습니다. 새로고침해 주세요.';
+    root.querySelector('.picker-layout').replaceChildren(message);
+    recentPanel.hidden = true;
+  }
+  root.inert = false;
+}
+renderWheel();

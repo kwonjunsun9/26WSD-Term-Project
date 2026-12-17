@@ -1,30 +1,19 @@
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { test } from 'node:test';
-import { createApp } from '../src/app.js';
+import { createTempDbDirectory, startApp } from './helpers.js';
 import { openDb } from '../src/db.js';
 import { readInviteCode, withInvite } from '../public/invite.js';
 
 test('화면마다 공통 상단바가 표시되고 상태 API가 같은 서버에서 응답한다', async (t) => {
-  const db = openDb(':memory:');
-  const server = createApp({ db }).listen(0, '127.0.0.1');
-  t.after(async () => {
-    await new Promise((resolve) => server.close(resolve));
-    db.close();
-  });
-  await once(server, 'listening');
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const { baseUrl } = await startApp(t);
 
   const home = await fetch(baseUrl);
   assert.equal(home.status, 200);
   const markup = await home.text();
   assert.match(markup, /<title>DO Eat<\/title>/);
   assert.match(markup, /<a class="header-wordmark" href="\/" lang="en">DO Eat<\/a>/);
-  assert.match(markup, /data-dialog="about"[^>]*>자세히<\/button>/);
-  assert.match(markup, /<dialog id="about-dialog"/);
+  assert.match(markup, /<ul id="meetings-popover"[^>]* popover/);
+  assert.match(markup, /data-dialog="meetings"[^>]*>[\s\S]*?게시판\s*<\/button>/);
   assert.match(markup, /<a class="hero-title-link" href="\/">DO Eat<span>\?<\/span><\/a>/);
   assert.match(markup, /id="invite-form"/);
   assert.match(markup, /<a class="action primary" href="\/food-picker">뭐 먹지\?<\/a>/);
@@ -32,8 +21,8 @@ test('화면마다 공통 상단바가 표시되고 상태 API가 같은 서버�
 
   const header = markup.match(/<header class="masthead">[\s\S]*?<\/header>/)[0];
   assert.match(header, /<a class="nav-item" href="\/food-picker">[\s\S]*?뭐 먹지\?/);
-  assert.match(header, /<a class="account-action" href="\/food-picker">[\s\S]*?식사 메뉴/);
-  for (const path of ['/login', '/register', '/teams', '/teams/1', '/teams/1/meetings/1']) {
+  assert.match(header, /<a class="account-action" href="\/food-picker">[\s\S]*?메뉴 정하기/);
+  for (const path of ['/login', '/register', '/teams', '/teams/1', '/teams/1/board', '/teams/1/meetings/1']) {
     const response = await fetch(baseUrl + path);
     assert.equal(response.status, 200, path);
     const page = await response.text();
@@ -54,7 +43,11 @@ test('화면마다 공통 상단바가 표시되고 상태 API가 같은 서버�
   assert.match(foodPage, /id="meetings-dialog"/);
   assert.doesNotMatch(foodPage, /id="roulette-dialog"/);
 
-  for (const path of ['/home.css', '/home.js', '/site.js', '/theme.js', '/fonts/KakaoBigSans-Regular.woff2', '/food-picker.css', '/food-picker.js', '/food-picker-menus.js']) {
+  const mealPage = await fetch(`${baseUrl}/teams/1/meetings/1/meal`);
+  assert.equal(mealPage.status, 200);
+  assert.match(await mealPage.text(), /<main id="food-picker">/);
+
+  for (const path of ['/home.css', '/home.js', '/intro.js', '/site.js', '/workspace.js', '/meeting-create.js', '/theme.js', '/fonts/KakaoBigSans-Regular.woff2', '/fonts/Pretendard-Regular.subset.woff2', '/fonts/Pretendard-SemiBold.subset.woff2', '/fonts/Pretendard-Bold.subset.woff2', '/fonts/Pretendard-OFL.txt', '/food-picker.css', '/food-picker.js', '/meeting-meal.js', '/food-picker-menus.js']) {
     const asset = await fetch(`${baseUrl}${path}`);
     assert.equal(asset.status, 200, path);
     assert.ok((await asset.arrayBuffer()).byteLength > 0, path);
@@ -70,7 +63,7 @@ test('화면마다 공통 상단바가 표시되고 상태 API가 같은 서버�
 });
 
 test('홈에서 초대 코드와 링크를 읽고 로그인 경로에 코드를 보존한다', () => {
-  const code = '0123456789ABCDEF01234567';
+  const code = 'K7M2QX';
   const link = new URL(withInvite('/', code), 'https://example.test');
   assert.equal(readInviteCode(`  ${code.toLowerCase()}  `), code);
   assert.equal(readInviteCode(link.href), code);
@@ -81,9 +74,8 @@ test('홈에서 초대 코드와 링크를 읽고 로그인 경로에 코드를 
 });
 
 test('파일 DB를 다시 열어도 데이터와 외래 키 제약이 유지된다', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'what-to-eat-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const path = join(dir, 'app.sqlite');
+  const { path, cleanup } = createTempDbDirectory();
+  t.after(cleanup);
   const db = openDb(path);
   try {
     db.exec(`

@@ -4,17 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>DO Eat</title>
+  <meta name="description" content="팀원들과 약속 시간을 맞추고, 식사 메뉴와 게시글을 한곳에서 관리하세요.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%238f9cff'/%3E%3Cpath d='M11 12.5a5 5 0 1 1 7.5 4.3c-1.7 1-2.5 1.9-2.5 3.7' fill='none' stroke='%231d1d1f' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='25' r='2.2' fill='%231d1d1f'/%3E%3C/svg%3E">
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/home.css">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/meeting-time.css">
+  <link rel="stylesheet" href="/meeting-board.css">
   <script type="module" src="/workspace.js"></script>
 </head>
 <body class="workspace-page">
 <!-- site-header -->
+  <svg width="0" height="0" class="icon-sprite" aria-hidden="true">
+    <symbol id="icon-people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 4a3.5 3.5 0 0 1 0 7m2 3q4 1 4 6"/></symbol>
+    <symbol id="icon-edit" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20ZM14 6.5l3.5 3.5"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></symbol>
+    <symbol id="icon-recruiting" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="icon-closed" viewBox="0 0 24 24"><rect x="5.5" y="11" width="13" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol>
+    <symbol id="icon-confirmed" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="icon-canceled" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+  </svg>
   <main class="workspace">
     <p id="page-error" class="error" role="alert" hidden></p>
     <div id="view" aria-busy="true"></div>
-    <noscript>회원·팀·회의 기능을 사용하려면 브라우저에서 JavaScript를 켜주세요.</noscript>
+    <noscript>회원·팀·약속 기능을 사용하려면 브라우저에서 JavaScript를 켜주세요.</noscript>
   </main>
 
   <template id="login-view">
@@ -50,8 +63,12 @@
         </div>
         <div class="auth-field">
           <label for="register-nickname">닉네임</label>
-          <input id="register-nickname" name="displayName" placeholder="닉네임을 입력해 주세요" autocomplete="nickname" aria-describedby="nickname-help" required>
+          <div class="nickname-row">
+            <input id="register-nickname" name="displayName" placeholder="닉네임을 입력해 주세요" autocomplete="nickname" aria-describedby="nickname-help" required>
+            <button type="button" class="nickname-check">중복 검사</button>
+          </div>
           <small id="nickname-help"></small>
+          <p class="nickname-status" role="status"></p>
         </div>
         <p class="error" role="alert" hidden></p>
         <button type="submit">회원가입</button>
@@ -61,125 +78,163 @@
   </template>
 
   <template id="teams-view">
-    <h1>내 팀</h1>
-    <section aria-labelledby="teams-heading">
-      <h2 id="teams-heading">소속 팀</h2>
-      <p id="teams-empty" class="empty" hidden>아직 소속된 팀이 없습니다.</p>
-      <ul id="teams-list" class="item-list" hidden></ul>
-    </section>
-    <div class="team-actions">
-      <section aria-labelledby="create-team-heading">
-        <h2 id="create-team-heading">팀 만들기</h2>
-        <form id="create-team" aria-labelledby="create-team-heading">
-          <label>팀 이름 <input name="name" required maxlength="80"></label>
-          <p class="error" role="alert" hidden></p>
-          <button type="submit">팀 만들기</button>
-        </form>
-      </section>
-      <section aria-labelledby="join-team-heading">
-        <h2 id="join-team-heading">팀 가입</h2>
-        <form id="join-team" aria-labelledby="join-team-heading">
-          <label>초대 코드 <input name="inviteCode" required maxlength="128" autocomplete="off" spellcheck="false"></label>
-          <p class="error" role="alert" hidden></p>
-          <button type="submit">팀 가입</button>
-        </form>
-      </section>
+    <div class="page-head">
+      <a class="back-link home-link" href="/" aria-label="홈">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg>
+      </a>
+      <h1 data-page-title="내 팀"><span id="greeting-name"></span><span class="greeting">님, 반가워요.</span></h1>
+      <div class="page-actions">
+        <button type="button" data-open-dialog="create-team-dialog" class="secondary" aria-haspopup="dialog">팀 만들기</button>
+        <button type="button" data-open-dialog="join-team-dialog" aria-haspopup="dialog">팀 가입</button>
+      </div>
     </div>
+    <h2 id="teams-heading" class="list-heading">내 팀</h2>
+    <p id="teams-empty" class="empty-card" hidden>아직 소속된 팀이 없습니다. 팀을 만들거나 초대 코드로 가입해 보세요.</p>
+    <ul id="teams-list" class="team-cards" aria-labelledby="teams-heading" hidden></ul>
+    <dialog id="create-team-dialog" aria-labelledby="create-team-heading">
+      <div class="dialog-title-row">
+        <h2 id="create-team-heading">팀 만들기</h2>
+        <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
+      </div>
+      <form id="create-team" aria-labelledby="create-team-heading">
+        <label>팀 이름 <input name="name" placeholder="예) 기말 발표 준비팀" required maxlength="80" autocomplete="off"></label>
+        <p class="error" role="alert" hidden></p>
+        <div class="dialog-actions"><button type="submit">팀 만들기</button></div>
+      </form>
+    </dialog>
+    <dialog id="join-team-dialog" aria-labelledby="join-team-heading">
+      <div class="dialog-title-row">
+        <h2 id="join-team-heading">팀 가입</h2>
+        <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
+      </div>
+      <form id="join-team" aria-labelledby="join-team-heading">
+        <label>초대 코드 또는 링크 <input name="inviteCode" placeholder="공유받은 코드나 링크" required maxlength="512" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <p class="error" role="alert" hidden></p>
+        <div class="dialog-actions"><button type="submit">팀 가입</button></div>
+      </form>
+    </dialog>
+  </template>
+
+  <template id="no-team-view">
+    <section class="empty-card no-team" role="alert">
+      <h1 data-page-title="내 팀">지금은 이 팀의 팀원이 아닙니다.</h1>
+      <p>팀에 들어가려면 초대 코드가 필요합니다.</p>
+      <a class="button" href="/teams">내 팀</a>
+    </section>
   </template>
 
   <template id="team-view">
-    <a class="back-link" href="/teams">← 내 팀</a>
-    <h1 id="team-name"></h1>
-    <p class="role" id="team-role"></p>
-    <section id="invite" aria-labelledby="invite-heading" hidden>
-      <h2 id="invite-heading">초대 코드</h2>
-      <div class="invite-code">
-        <code id="invite-code"></code>
-        <button id="copy-invite" type="button" class="secondary">코드 복사</button>
+    <div id="team-detail">
+      <div class="page-head">
+        <a class="back-link" href="/teams">‹ 내 팀</a>
+        <div class="head-tools">
+          <button type="button" class="secondary danger" data-leader data-open-dialog="delete-team-dialog" aria-haspopup="dialog" hidden>팀 삭제</button>
+          <button type="button" class="secondary" data-open-dialog="invite-dialog" aria-haspopup="dialog">초대 코드</button>
+        </div>
+        <div>
+          <div class="team-title">
+            <h1 id="team-name"></h1>
+            <button type="button" class="team-edit" data-leader data-open-dialog="edit-team-dialog" aria-haspopup="dialog" aria-label="팀 이름 수정" title="팀 이름 수정" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#icon-edit"/></svg>
+            </button>
+          </div>
+          <div class="head-meta">
+            <span id="team-role" class="role-chip"></span>
+            <button id="show-members" type="button" class="member-count" data-open-dialog="members-dialog" aria-haspopup="dialog">
+              <svg class="icon" aria-hidden="true"><use href="#icon-people"/></svg><span id="member-count"></span><span aria-hidden="true">›</span>
+            </button>
+          </div>
+        </div>
+        <div class="page-actions">
+          <a class="button" id="board-link">게시판</a>
+        </div>
       </div>
-      <div class="invite-code">
-        <label class="invite-link-label">초대 링크 <input id="invite-link" readonly></label>
-        <button id="copy-invite-link" type="button" class="secondary">링크 복사</button>
+      <div class="list-head">
+        <h2 id="meetings-heading" class="list-heading">약속</h2>
+        <a class="button add-button" href="#new">약속 만들기</a>
+      </div>
+      <p id="meetings-empty" class="empty-card" hidden></p>
+      <ul id="meetings-list" class="meeting-rows" aria-labelledby="meetings-heading" hidden></ul>
+    </div>
+    <div id="create-meeting" hidden></div>
+    <dialog id="members-dialog" aria-labelledby="members-heading">
+      <div class="dialog-title-row">
+        <h2 id="members-heading"></h2>
+        <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
+      </div>
+      <ul id="members-list" class="member-list"></ul>
+    </dialog>
+    <dialog id="remove-member-dialog" aria-labelledby="remove-member-heading">
+      <div class="dialog-title-row">
+        <h2 id="remove-member-heading"></h2>
+        <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
+      </div>
+      <form id="remove-member" aria-labelledby="remove-member-heading">
+        <p>바로 이 팀을 볼 수 없게 됩니다.<br>작성한 글과 만든 약속은 남습니다.<br>초대 코드는 새 코드로 바뀝니다.</p>
+        <p class="error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" class="secondary">아니오</button>
+          <button type="submit" class="danger">예</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="edit-team-dialog" aria-labelledby="edit-team-heading">
+      <div class="dialog-title-row">
+        <h2 id="edit-team-heading">팀명 수정</h2>
+        <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
+      </div>
+      <form id="edit-team" aria-labelledby="edit-team-heading">
+        <label>팀 이름 <input name="name" required maxlength="80" autocomplete="off"></label>
+        <p class="error" role="alert" hidden></p>
+        <div class="dialog-actions"><button type="submit">저장</button></div>
+      </form>
+    </dialog>
+    <dialog id="delete-team-dialog" aria-labelledby="delete-team-heading">
+      <div class="dialog-title-row">
+        <h2 id="delete-team-heading">팀을 삭제하시겠습니까?</h2>
+        <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
+      </div>
+      <form id="delete-team" aria-labelledby="delete-team-heading">
+        <p><b id="delete-team-name"></b><br>약속, 응답, 식사 메뉴, 게시글이 모두 삭제되고 되돌릴 수 없습니다.</p>
+        <p class="error" role="alert" hidden></p>
+        <div class="dialog-actions"><button type="submit" class="danger">팀 삭제</button></div>
+      </form>
+    </dialog>
+    <dialog id="invite-dialog" aria-labelledby="invite-heading">
+      <div class="dialog-title-row">
+        <h2 id="invite-heading">팀원 초대</h2>
+        <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
+      </div>
+      <p>코드나 링크를 보내세요. 팀에 가입한 사람만 약속에 응답할 수 있습니다.</p>
+      <div class="invite-row">
+        <label>초대 코드 <input id="invite-code" readonly></label>
+        <button type="button" data-copy="invite-code" aria-label="초대 코드 복사">복사</button>
+      </div>
+      <div class="invite-row">
+        <label>초대 링크 <input id="invite-link" readonly></label>
+        <button type="button" data-copy="invite-link" aria-label="초대 링크 복사">복사</button>
       </div>
       <p id="copy-status" role="status"></p>
-    </section>
-    <section aria-labelledby="meetings-heading">
-      <h2 id="meetings-heading">회의 목록</h2>
-      <p id="meetings-empty" class="empty" hidden>아직 등록된 회의가 없습니다.</p>
-      <ul id="meetings-list" class="item-list" hidden></ul>
-    </section>
-    <section id="create-meeting-section" aria-labelledby="create-meeting-heading" hidden>
-      <h2 id="create-meeting-heading">회의 만들기</h2>
-      <form id="create-meeting" aria-labelledby="create-meeting-heading">
-        <label>회의 제목 <input name="title" required maxlength="100"></label>
-        <label>회의 설명 (선택) <textarea name="description" rows="4" maxlength="2000"></textarea></label>
-        <p class="error" role="alert" hidden></p>
-        <button type="submit">회의 만들기</button>
-      </form>
-    </section>
+    </dialog>
   </template>
 
   <template id="meeting-view">
-    <a class="back-link" id="team-link">← 회의 목록</a>
-    <h1 id="meeting-title"></h1>
-    <p class="date">등록일 <time id="created-at"></time></p>
-    <section id="meeting-description" aria-labelledby="description-heading" hidden>
-      <h2 id="description-heading">회의 설명</h2>
-      <p id="description"></p>
-    </section>
-    <section id="meal" aria-labelledby="meal-heading">
-      <h2 id="meal-heading" tabindex="-1">식사 메뉴 결정</h2>
-      <p id="meal-status" class="role" role="status"></p>
-      <p id="meal-error" class="error" role="alert" hidden></p>
-      <div id="meal-result" class="meal-result" hidden>
-        <strong id="meal-result-name"></strong>
-        <p id="meal-result-method"></p>
-      </div>
-      <fieldset id="meal-controls" aria-labelledby="meal-heading">
-        <form id="new-candidate" aria-label="메뉴 제안" hidden>
-          <label>메뉴 이름 <input name="name" required maxlength="80"></label>
-          <div class="meal-actions">
-            <button type="submit">후보 제출</button>
-            <button type="button" id="recommend-meal" class="secondary">랜덤 추천</button>
-          </div>
-        </form>
-        <p id="meal-candidates-empty" class="empty" hidden>아직 제출된 후보가 없습니다.</p>
-        <ul id="meal-candidates" class="item-list meal-candidates" aria-label="식사 메뉴 후보"></ul>
-        <p id="meal-instruction" class="role" hidden></p>
-        <div class="meal-actions meal-footer">
-          <button type="button" id="close-meal" hidden>후보 접수 마감</button>
-          <button type="button" id="open-voting" hidden>투표 열기</button>
-          <button type="button" id="finalize-random" hidden>랜덤 확정</button>
-          <button type="button" id="finalize-vote" hidden>투표 결과 확정</button>
-          <button type="button" id="refresh-meal" class="secondary">식사 메뉴 새로고침</button>
+    <div class="page-head">
+      <a class="back-link" id="team-link">‹ 팀으로</a>
+      <div>
+        <h1 id="meeting-title"></h1>
+        <div class="head-meta">
+          <span id="meeting-state" class="badge" role="status"></span>
+          <span id="meeting-dates"></span>
         </div>
-      </fieldset>
-    </section>
+      </div>
+      <div id="meeting-actions" class="page-actions"><a class="button">메뉴 정하기</a></div>
+    </div>
+    <div id="meeting-panel"></div>
   </template>
 
-  <template id="meal-candidate">
-    <li>
-      <div class="meal-candidate-summary">
-        <div>
-          <strong data-name></strong>
-          <small data-proposer></small>
-          <small data-votes hidden></small>
-        </div>
-        <div class="meal-actions">
-          <button type="button" data-edit class="secondary" hidden>수정</button>
-          <button type="button" data-delete class="secondary" hidden>삭제</button>
-          <button type="button" data-vote hidden>투표</button>
-          <button type="button" data-pick hidden>이 메뉴로 확정</button>
-        </div>
-      </div>
-      <form data-edit-form hidden>
-        <label>메뉴 이름 수정 <input name="name" required maxlength="80"></label>
-        <div class="meal-actions">
-          <button type="submit">수정 저장</button>
-          <button type="button" data-cancel class="secondary">취소</button>
-        </div>
-      </form>
-    </li>
+  <template id="board-view">
+    <div id="board"></div>
   </template>
 <!-- site-dialogs -->
 </body>

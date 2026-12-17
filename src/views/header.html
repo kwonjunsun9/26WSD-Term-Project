@@ -5,13 +5,12 @@
         <a class="nav-item" href="/food-picker">
           <span class="tab-icon tab-wheel" aria-hidden="true"></span>뭐 먹지?
         </a>
-        <button class="nav-item" type="button" data-team-trigger>
-          <span class="tab-icon tab-team" aria-hidden="true"><i></i><i></i></span>팀 구성
+        <button class="nav-item" type="button" data-team-trigger data-login-message="내 팀을 보려면 로그인이 필요합니다." aria-haspopup="dialog">
+          <span class="tab-icon tab-team" aria-hidden="true"><i></i><i></i></span>내 팀
         </button>
-        <button class="nav-item" type="button" data-dialog="meetings" aria-haspopup="dialog">
-          <span class="tab-icon tab-meetings" aria-hidden="true"></span>회의
+        <button class="nav-item" type="button" data-dialog="meetings">
+          <svg class="tab-icon tab-board" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-5 4z"/></svg>게시판
         </button>
-        <button class="nav-item header-about" type="button" data-dialog="about" aria-haspopup="dialog">자세히</button>
       </nav>
       <div class="utilities">
         <a id="account-link" class="account login utility utility-link" href="/login" aria-label="로그인">
@@ -19,13 +18,18 @@
         </a>
         <details id="account-menu" class="account-menu" hidden>
           <summary class="account login utility utility-link" aria-label="My 계정 메뉴">
-            <span class="account-icon" aria-hidden="true"></span><span lang="en">My</span>
+            <span class="account-icon" aria-hidden="true"></span><span class="account-text" lang="en">My</span>
           </summary>
           <section class="account-panel" aria-label="계정 메뉴">
             <div class="account-profile">
               <span class="account-avatar" aria-hidden="true"><span class="account-icon"></span></span>
               <div class="account-identity">
-                <p id="display-name"></p>
+                <div class="account-name">
+                  <p id="display-name"></p>
+                  <button id="edit-nickname" class="nickname-edit" type="button" aria-label="닉네임 변경" title="닉네임 변경" aria-haspopup="dialog">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19 4 20ZM14 6.5l3.5 3.5"/></svg>
+                  </button>
+                </div>
                 <p id="account-username"></p>
               </div>
             </div>
@@ -33,13 +37,13 @@
               <li>
                 <a class="account-action" href="/food-picker">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18M18 3c-2 2-3 5-3 9h4m0-9v18"></path></svg>
-                  식사 메뉴
+                  메뉴 정하기
                 </a>
               </li>
               <li>
                 <a class="account-action" href="/teams">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"></circle><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-16a3 3 0 0 1 0 6m1 4a4 4 0 0 1 3 4v2"></path></svg>
-                  팀 관리
+                  내 팀
                 </a>
               </li>
               <li>

@@ -22,6 +22,7 @@ export function createApp({ db, secureCookie = process.env.SESSION_COOKIE_SECURE
   const workspacePage = readPage('../public/workspace.html');
   const foodPickerHeader = siteHeader.replace('href="/food-picker"', '$& aria-current="page"');
   const foodPickerPage = readPage('./views/food-picker.html', foodPickerHeader);
+  const mealPage = readPage('./views/food-picker.html');
 
   app.use('/api', (req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -55,9 +56,13 @@ export function createApp({ db, secureCookie = process.env.SESSION_COOKIE_SECURE
 
   app.get(['/', '/index.html'], (_req, res) => res.send(homePage));
   app.get('/food-picker', (_req, res) => res.send(foodPickerPage));
-  app.get(['/workspace.html', '/login', '/register', '/teams', '/teams/:teamId', '/teams/:teamId/meetings/:meetingId'], (_req, res) => {
+  app.get(['/workspace.html', '/login', '/register', '/teams', '/teams/:teamId', '/teams/:teamId/board', '/teams/:teamId/meetings/:meetingId'], (_req, res) => {
     res.set('Cache-Control', 'no-store');
     res.send(workspacePage);
+  });
+  app.get('/teams/:teamId/meetings/:meetingId/meal', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.send(mealPage);
   });
   app.use(express.static(publicDir));
 

@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { readInviteCode, withInvite } from './invite.js';
+import { capitalizeInvite, readInviteCode, withInvite } from './invite.js';
 
 import { incomingInvite } from './site.js';
 
@@ -24,9 +24,10 @@ function showInviteError(message) {
 if (incomingInvite) {
   invite.value = incomingInvite;
   clearInvite.hidden = false;
-  joinStatus.textContent = '초대 코드가 입력됐어요. 참여하기를 눌러 주세요.';
+  joinStatus.textContent = '초대 코드가 입력되었습니다. 참여하기를 눌러 주세요.';
 }
 invite.addEventListener('input', updateInviteInput);
+capitalizeInvite(invite);
 clearInvite.addEventListener('click', () => {
   invite.value = '';
   updateInviteInput();
@@ -41,7 +42,7 @@ inviteForm.addEventListener('submit', async (event) => {
   if (joinButton.disabled) return;
   const inviteCode = readInviteCode(invite.value);
   if (!inviteCode) {
-    showInviteError('초대 코드 24자리 또는 공유받은 링크를 입력해 주세요.');
+    showInviteError('초대 코드 6자리 또는 공유받은 링크를 입력해 주세요.');
     return;
   }
 

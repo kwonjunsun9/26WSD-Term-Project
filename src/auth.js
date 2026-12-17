@@ -25,16 +25,18 @@ function loginCredentials(body) {
   return { username, password };
 }
 
-function registrationFields(body) {
-  const fields = {};
-  for (const [name, rule] of Object.entries(signupRules)) {
-    const value = body?.[name];
-    if (typeof value !== 'string' || rule.pattern.exec(value)?.[0] !== value) {
-      throw new ApiError(400, 'INVALID_INPUT', rule.message);
-    }
-    fields[name] = value;
+function accountField(body, name) {
+  const rule = signupRules[name];
+  // The same Hangul can be typed as whole syllables or as separate letters.
+  const value = typeof body?.[name] === 'string' ? body[name].normalize('NFC') : undefined;
+  if (value === undefined || rule.pattern.exec(value)?.[0] !== value) {
+    throw new ApiError(400, 'INVALID_INPUT', rule.message);
   }
-  return fields;
+  return value;
+}
+
+function registrationFields(body) {
+  return Object.fromEntries(Object.keys(signupRules).map((name) => [name, accountField(body, name)]));
 }
 
 function tokenHash(token) {
@@ -77,6 +79,23 @@ export function createAuth(db, { secureCookie }) {
     return token;
   }
 
+  // Teams show only nicknames, so two accounts never share one. Upper and lower case count as the same.
+  function nicknameTaken(displayName, userId) {
+    return Boolean(db.prepare('SELECT 1 FROM users WHERE display_name = ? COLLATE NOCASE AND id <> ?').get(displayName, userId));
+  }
+
+  function requireFreeNickname(displayName, userId) {
+    if (nicknameTaken(displayName, userId)) throw new ApiError(409, 'NICKNAME_TAKEN', '이미 사용 중인 닉네임입니다.');
+  }
+
+  // Only a hint before saving: the name is checked again when it is saved. The own name counts as free.
+  router.get('/auth/nickname', (req, res) => {
+    const displayName = accountField(req.query, 'displayName');
+    const hash = requestTokenHash(req);
+    const user = hash && getSessionUser.get(hash, new Date().toISOString());
+    res.json({ available: !nicknameTaken(displayName, user?.id ?? 0) });
+  });
+
   router.post('/auth/register', readJson, async (req, res) => {
     const { username, password, displayName } = registrationFields(req.body);
     const salt = randomBytes(16).toString('hex');
@@ -89,6 +108,7 @@ export function createAuth(db, { secureCookie }) {
         RETURNING id, username, display_name AS displayName
       `).get(username, displayName, salt, hash.toString('hex'));
       if (!user) throw new ApiError(409, 'USERNAME_TAKEN', '이미 사용 중인 아이디입니다.');
+      requireFreeNickname(displayName, user.id);
       return { user, token: saveSession(req, user.id) };
     });
 
@@ -121,6 +141,15 @@ export function createAuth(db, { secureCookie }) {
   });
 
   router.get('/me', requireUser, (req, res) => res.json({ user: req.user }));
+
+  router.patch('/me', requireUser, readJson, (req, res) => {
+    const displayName = accountField(req.body, 'displayName');
+    withWriteTransaction(db, () => {
+      requireFreeNickname(displayName, req.user.id);
+      db.prepare('UPDATE users SET display_name = ? WHERE id = ?').run(displayName, req.user.id);
+    });
+    res.json({ user: { ...req.user, displayName } });
+  });
 
   return { router, requireUser };
 }
