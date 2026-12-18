@@ -224,9 +224,11 @@ export function setupCreateMeeting(container, { path, team, members, userId, sho
           <p class="error" id="deadline-error" role="alert" hidden></p>
         </section>
       </form>
-      <aside class="time-card create-summary" aria-label="약속 요약"></aside>
-      <div class="create-actions">
-        <button type="submit" form="create-meeting-form">약속 만들기</button>
+      <div class="create-side">
+        <aside class="time-card create-summary" aria-label="약속 요약"></aside>
+        <div class="create-actions">
+          <button type="submit" form="create-meeting-form">약속 만들기</button>
+        </div>
       </div>
     </div>
     <dialog aria-labelledby="people-dialog-title">

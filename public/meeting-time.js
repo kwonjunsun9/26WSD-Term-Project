@@ -334,7 +334,9 @@ export async function setupTime(panel, context) {
     const label = slotLabel(index);
     const attributes = `type="button" class="slot" data-index="${index}" tabindex="${index === cursor ? 0 : -1}"`;
     if (!showResults) {
-      return `<button ${attributes} aria-label="${label}" aria-pressed="${mine.has(index)}"${editing && !isPast(index) ? '' : ' aria-disabled="true"'}></button>`;
+      const past = isPast(index);
+      return `<button ${attributes} aria-label="${label}${past ? ', 지난 시간' : ''}" aria-pressed="${mine.has(index)}"${
+        past ? ' data-past title="지난 시간은 선택할 수 없어요"' : ''}${editing && !past ? '' : ' aria-disabled="true"'}></button>`;
     }
     const { count } = time.slots[index];
     const some = count ? ` data-some style="--level:${100 * count / time.headcount}%"` : '';
@@ -371,7 +373,7 @@ export async function setupTime(panel, context) {
       ${stacked.matches ? '' : viewTabs()}
       ${showResults ? keyRow ? `<div class="who">${allKey}</div>` : ''
         : `<div class="spread input-help">${editing
-          ? `<small>클릭하거나 드래그해서 가능한 ${words.object} 선택하세요.</small>
+          ? `<small>클릭하거나 꾹 눌러 드래그해서 가능한 ${words.object} 선택할 수 있습니다.</small>
           <button type="button" class="secondary" data-key="clear" data-clear>전체 삭제</button>`
           : '<small>저장한 응답입니다. 바꾸려면 수정하기를 눌러 주세요.</small><button type="button" class="edit-answer" data-edit>수정하기</button>'}</div>`}
       ${paged ? `<div class="spread pager">
@@ -432,7 +434,8 @@ export async function setupTime(panel, context) {
     const priority = showResults && ranks && (list || !stacked.matches) ? priorityCard() : '';
     const aside = responses + priority;
     const asideHtml = aside && `<aside>${aside}</aside>`;
-    if (!stacked.matches) schedule.innerHTML = leadCard() + gridSection() + asideHtml;
+    const side = leadCard() + asideHtml;
+    if (!stacked.matches) schedule.innerHTML = gridSection() + (side ? `<div class="schedule-side">${side}</div>` : '');
     // In both views the card that sums up the view comes first, then the timetable.
     else if (!showResults) schedule.innerHTML = viewTabs() + leadCard() + gridSection();
     else schedule.innerHTML = leadCard() + viewTabs() + asideHtml + (list ? '' : gridSection());

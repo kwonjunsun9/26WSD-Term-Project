@@ -151,6 +151,19 @@
   grid-column: 2;
 }
 
+/* The side cards stay in view while the timetable scrolls. */
+.schedule-side {
+  position: sticky;
+  top: calc(var(--header-height) + 24px);
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  max-height: calc(100dvh - var(--header-height) - 40px);
+  overflow-y: auto;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
 .views {
   display: flex;
   width: fit-content;
@@ -303,6 +316,21 @@
 
 .workspace .slot[aria-disabled]:hover {
   outline: 0;
+}
+
+/* Times that have already passed are hatched. */
+.workspace .slot[data-past] {
+  background:
+    repeating-linear-gradient(-45deg, var(--line-strong) 0 1px, transparent 1px 6px),
+    color-mix(in srgb, var(--line) 70%, var(--surface));
+  cursor: not-allowed;
+}
+
+.workspace .slot[data-past][aria-pressed="true"] {
+  background:
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--surface) 35%, transparent) 0 1px, transparent 1px 6px),
+    color-mix(in srgb, var(--slot) 45%, var(--line-strong));
+  color: var(--surface);
 }
 
 .slot[data-some] {
@@ -861,15 +889,30 @@ small + .pills {
   transform: rotate(45deg);
 }
 
+/* The summary and the button stay in view while the form scrolls.
+   Its padding keeps focus rings inside the scroll box. */
+.create-side {
+  position: sticky;
+  top: calc(var(--header-height) + 18px);
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: -6px;
+  padding: 6px;
+  max-height: calc(100dvh - var(--header-height) - 40px);
+  overflow-y: auto;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
 .create-actions {
   display: flex;
-  grid-column: 1;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: -16px;
 }
 
 .create-actions button {
+  width: 100%;
   min-width: 120px;
   min-height: 48px;
 }
@@ -910,9 +953,15 @@ small + .pills {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* The button comes after the summary card. */
-  .create-actions {
-    margin-top: 0;
+  .create-side {
+    position: static;
+    gap: 32px;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .create-actions button {
+    width: auto;
   }
 
   /* The card stands above the timetable, so the column gap is enough. */
@@ -1036,11 +1085,13 @@ small + .pills {
     min-height: 48px;
   }
 
-  /* One line beside the button, also on narrow phones */
+  /* Beside the button; it wraps on narrow phones. */
   .input-help:has([data-clear]) small {
+    min-width: 0;
     font-size: min(13px, 3.4vw);
+    line-height: 1.4;
     letter-spacing: -0.04em;
-    white-space: nowrap;
+    white-space: normal;
   }
 
   .input-help [data-clear] {
