@@ -316,10 +316,19 @@ describe('4. duplicate requests', () => {
     assert.notEqual(`${root}/${other}`, path);
   });
 
-  test('a meeting title has 1 to 24 characters', async t => {
+  test('a team name has 1 to 12 characters', async t => {
+    const { send, team, leader } = await fixture(t);
+    expect(await send(leader, '/teams', { name: '가'.repeat(12) }), 201);
+    for (const name of [' ', '가'.repeat(13)]) {
+      expect(await send(leader, '/teams', { name }), 400, 'INVALID_INPUT');
+      expect(await send(leader, `/teams/${team.id}`, { name }, 'PATCH'), 400, 'INVALID_INPUT');
+    }
+  });
+
+  test('a meeting title has 1 to 16 characters', async t => {
     const { create } = await fixture(t);
-    expect(await create({ title: '가'.repeat(24) }), 201);
-    for (const title of [' ', '가'.repeat(25)]) expect(await create({ title }), 400, 'INVALID_INPUT');
+    expect(await create({ title: '가'.repeat(16) }), 201);
+    for (const title of [' ', '가'.repeat(17)]) expect(await create({ title }), 400, 'INVALID_INPUT');
   });
 
   test('an identical meeting is rejected for 30 seconds only', async t => {

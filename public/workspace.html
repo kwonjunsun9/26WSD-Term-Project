@@ -97,7 +97,7 @@
         <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
       </div>
       <form id="create-team" aria-labelledby="create-team-heading">
-        <label>팀 이름 <input name="name" placeholder="예: 기말 발표 준비팀" required maxlength="80" autocomplete="off"></label>
+        <label>팀 이름 <input name="name" placeholder="최대 12자 입력 가능" required maxlength="12" autocomplete="off"></label>
         <p class="error" role="alert" hidden></p>
         <div class="dialog-actions"><button type="submit">팀 만들기</button></div>
       </form>
@@ -184,7 +184,7 @@
         <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
       </div>
       <form id="edit-team" aria-labelledby="edit-team-heading">
-        <label>팀 이름 <input name="name" required maxlength="80" autocomplete="off"></label>
+        <label>팀 이름 <input name="name" placeholder="최대 12자 입력 가능" required maxlength="12" autocomplete="off"></label>
         <p class="error" role="alert" hidden></p>
         <div class="dialog-actions"><button type="submit">저장</button></div>
       </form>
@@ -205,7 +205,7 @@
         <h2 id="invite-heading">팀원 초대</h2>
         <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
       </div>
-      <p>코드나 링크를 보내세요. 팀에 가입한 사람만 약속에 응답할 수 있습니다.</p>
+      <p>초대코드나 링크를 보내서 팀에 초대해보세요!</p>
       <div class="invite-row">
         <label>초대 코드 <input id="invite-code" readonly></label>
         <button type="button" data-copy="invite-code" aria-label="초대 코드 복사">복사</button>
@@ -250,7 +250,7 @@
             <small id="edit-kind-label">약속 종류(선택)</small>
             <div class="pills"></div>
           </div>
-          <label>약속 제목 <input name="title" placeholder="예: 기말 발표 리허설" required maxlength="24" autocomplete="off"></label>
+          <label>약속 제목 <input name="title" placeholder="최대 16자 입력 가능" required maxlength="16" autocomplete="off"></label>
         </section>
         <section id="edit-deadline"></section>
         <p class="error" role="alert" hidden></p>

@@ -42,7 +42,7 @@ export async function setupMeal(meetingPath, { root, menuFromName, setSelected, 
   function confirmMeal(title, note, accept) {
     const dialog = openDialog('meal-confirm', 'meal-question');
     dialog.innerHTML = `<h2 id="meal-question">${title}</h2>${note && `<p>${note}</p>`}
-      <form method="dialog"><button value="yes">예</button><button value="no" autofocus>아니오</button></form>`;
+      <form method="dialog"><button value="yes">예</button><button value="no">아니오</button></form>`;
     dialog.addEventListener('close', () => {
       dialog.remove();
       if (dialog.returnValue === 'yes') accept();

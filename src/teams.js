@@ -171,7 +171,7 @@ export function createTeamsRouter(db, requireUser) {
   });
 
   router.post('/', readJson, (req, res) => {
-    const name = textField(req.body?.name, '팀 이름', 80);
+    const name = textField(req.body?.name, '팀 이름', 12);
     const team = withWriteTransaction(db, () => {
       const insertTeam = db.prepare(`
         INSERT INTO teams (name, invite_code) VALUES (?, ?) ON CONFLICT(invite_code) DO NOTHING
@@ -224,7 +224,7 @@ export function createTeamsRouter(db, requireUser) {
   });
 
   router.patch('/:teamId', requireLeader('팀장만 팀 정보를 수정할 수 있습니다.'), readJson, (req, res) => {
-    const name = textField(req.body?.name, '팀 이름', 80);
+    const name = textField(req.body?.name, '팀 이름', 12);
     db.prepare('UPDATE teams SET name = ? WHERE id = ?').run(name, req.team.id);
     res.status(204).end();
   });
@@ -248,7 +248,7 @@ export function createTeamsRouter(db, requireUser) {
   });
 
   router.post('/:teamId/meetings', readJson, (req, res) => {
-    const title = textField(req.body?.title, '약속 제목', 24);
+    const title = textField(req.body?.title, '약속 제목', 16);
     const description = textField(req.body?.description, '약속 설명', 2000, { optional: true });
     const meeting = withWriteTransaction(db, () => {
       const schedule = meetingSchedule(req.body);
@@ -285,7 +285,7 @@ export function createTeamsRouter(db, requireUser) {
 
   // Dates and times stay as they are, because the saved answers refer to them.
   router.patch('/:teamId/meetings/:meetingId', requireManager('팀장이나 약속을 만든 팀원만 수정할 수 있습니다.'), readJson, (req, res) => {
-    const title = textField(req.body?.title, '약속 제목', 24);
+    const title = textField(req.body?.title, '약속 제목', 16);
     withWriteTransaction(db, () => {
       const row = db.prepare(`SELECT ${summaryFields} FROM meetings WHERE id = ?`).get(req.user.id, req.meeting.id);
       if (!row) throw new ApiError(404, 'MEETING_NOT_FOUND', '약속을 찾을 수 없습니다.');

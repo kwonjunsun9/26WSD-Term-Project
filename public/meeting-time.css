@@ -863,9 +863,10 @@ small + .pills {
 
 .create-actions {
   display: flex;
+  grid-column: 1;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: -16px;
 }
 
 .create-actions button {
@@ -907,6 +908,16 @@ small + .pills {
 @media (max-width: 900px) {
   .create-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The button comes after the summary card. */
+  .create-actions {
+    margin-top: 0;
+  }
+
+  /* The card stands above the timetable, so the column gap is enough. */
+  .schedule .responses {
+    margin-bottom: 0;
   }
 
   .page-head:has(#meal-link) {

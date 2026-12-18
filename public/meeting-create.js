@@ -175,7 +175,7 @@ export function setupCreateMeeting(container, { path, team, members, userId, sho
       <h1 tabindex="-1">약속 만들기</h1>
     </div>
     <div class="create-layout">
-      <form class="create-form" aria-label="약속 만들기" novalidate>
+      <form id="create-meeting-form" class="create-form" aria-label="약속 만들기" novalidate>
         <section>
           <h2 tabindex="-1">어떤 약속인가요?</h2>
           <div role="group" aria-labelledby="kind-label">
@@ -183,7 +183,7 @@ export function setupCreateMeeting(container, { path, team, members, userId, sho
             <div class="pills">${Object.entries(kinds).map(([kind, name]) =>
               `<button type="button" data-kind="${kind}" aria-pressed="false">${name}</button>`).join('')}</div>
           </div>
-          <label>약속 제목 <input name="title" placeholder="예: 기말 발표 리허설" maxlength="24" autocomplete="off" required aria-describedby="title-error"></label>
+          <label>약속 제목 <input name="title" placeholder="최대 16자 입력 가능" maxlength="16" autocomplete="off" required aria-describedby="title-error"></label>
           <p class="error" id="title-error" role="alert" hidden></p>
         </section>
         <section>
@@ -223,11 +223,11 @@ export function setupCreateMeeting(container, { path, team, members, userId, sho
           <small id="deadline-help" hidden></small>
           <p class="error" id="deadline-error" role="alert" hidden></p>
         </section>
-        <div class="create-actions">
-          <button type="submit">약속 만들기</button>
-        </div>
       </form>
       <aside class="time-card create-summary" aria-label="약속 요약"></aside>
+      <div class="create-actions">
+        <button type="submit" form="create-meeting-form">약속 만들기</button>
+      </div>
     </div>
     <dialog aria-labelledby="people-dialog-title">
       <div class="dialog-title-row">
@@ -246,7 +246,7 @@ export function setupCreateMeeting(container, { path, team, members, userId, sho
 
   const form = container.querySelector('form');
   const sections = [...form.querySelectorAll('section')];
-  const submit = form.querySelector('[type="submit"]');
+  const submit = container.querySelector('[type="submit"]');
   const deadline = form.querySelector('[data-deadline]');
   const deadlinePicker = form.querySelector('#deadline-picker');
   const openPeople = form.querySelector('[data-people]');
@@ -436,7 +436,7 @@ export function setupCreateMeeting(container, { path, team, members, userId, sho
       return !dates.length || deadlineValue() <= deadlineLimit() ? ''
         : `응답 마감은 ${dateLabel(dates[0])} ${deadlineLimit().slice(11)}까지만 정할 수 있어요.`;
     };
-    return [title.value.trim() ? '' : '약속 제목을 1~24자로 입력해 주세요.',
+    return [title.value.trim() ? '' : '약속 제목을 1~16자로 입력해 주세요.',
       chosen.size ? '' : '참여할 팀원을 한 명 이상 선택해 주세요.', dateError(), deadlineError()];
   }
 

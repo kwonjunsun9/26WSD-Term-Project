@@ -29,10 +29,13 @@ if (incomingInvite) {
   }
 }
 
-// The browser gives the focus to the close button of an opened dialog. The dialog takes it, so nothing looks chosen.
+// The browser gives the focus to the first control of an opened dialog. Unless it is a text field, the dialog takes it,
+// so no button looks chosen.
+const typingField = 'textarea:not([readonly]), input:not([readonly], [type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="range"], [type="color"], [type="file"])';
 document.addEventListener('toggle', ({ target, newState }) => {
   if (target.localName !== 'dialog' || newState !== 'open') return;
-  if (!document.activeElement?.matches('.dialog-x, .popup-close, .dialog-close')) return;
+  const focused = document.activeElement;
+  if (!focused || focused === target || !target.contains(focused) || focused.matches(typingField)) return;
   target.tabIndex = -1;
   target.focus();
 }, true);

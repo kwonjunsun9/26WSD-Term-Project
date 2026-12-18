@@ -184,7 +184,6 @@ export async function setupTime(panel, context) {
       }
     }));
     if (!dialog.open) dialog.showModal();
-    dialog.querySelector('[data-no]')?.focus();
   }
 
   dialog.addEventListener('cancel', (event) => {
@@ -434,9 +433,9 @@ export async function setupTime(panel, context) {
     const aside = responses + priority;
     const asideHtml = aside && `<aside>${aside}</aside>`;
     if (!stacked.matches) schedule.innerHTML = leadCard() + gridSection() + asideHtml;
-    // The timetable keeps its place in both views, so only its colors change.
-    else if (!showResults) schedule.innerHTML = viewTabs() + gridSection() + leadCard();
-    else schedule.innerHTML = leadCard() + viewTabs() + (list ? '' : gridSection()) + asideHtml;
+    // In both views the card that sums up the view comes first, then the timetable.
+    else if (!showResults) schedule.innerHTML = viewTabs() + leadCard() + gridSection();
+    else schedule.innerHTML = leadCard() + viewTabs() + asideHtml + (list ? '' : gridSection());
     const gridScroll = schedule.querySelector('.grid-scroll');
     if (gridScroll) {
       gridScroll.scrollLeft = scroll;

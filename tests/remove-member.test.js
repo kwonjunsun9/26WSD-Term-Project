@@ -16,7 +16,7 @@ async function fixture(t) {
   async function create(user, extra = {}) {
     const response = await as(user, `${teamPath}/meetings`, {
       data: {
-        title: `회의 ${Math.random()}`.slice(0, 20), dateMode: 'RANGE', dateStart: '2030-01-02', dateEnd: '2030-01-02',
+        title: `회의 ${Math.random()}`.slice(0, 16), dateMode: 'RANGE', dateStart: '2030-01-02', dateEnd: '2030-01-02',
         dayStartMin: 600, dayEndMin: 720, durationMin: 60, deadlineAt: null, ...extra,
       },
     });
