@@ -53,15 +53,19 @@ function normalizedName(name) {
 }
 
 // Catches a repeated submission of the same form, not a later meeting with the same title.
-function rejectDuplicateMeeting(db, teamId, title, schedule, chosen) {
+function rejectDuplicateMeeting(db, teamId, userId, title, schedule, chosen) {
   const recent = db.prepare(`
-    SELECT id, title FROM meetings
-    WHERE team_id = ? AND created_at >= ? AND kind IS ? AND timeless = ? AND date_mode = ? AND date_start = ? AND date_end = ?
-      AND day_start_min = ? AND day_end_min = ? AND duration_min = ? AND deadline_at IS ?
+    SELECT id, title, created_by AS creator, deadline_at AS deadlineAt, date_start AS dateStart, date_end AS dateEnd
+    FROM meetings
+    WHERE team_id = ? AND created_at >= ? AND kind IS ? AND timeless = ? AND date_mode = ?
+      AND day_start_min = ? AND day_end_min = ? AND duration_min = ?
   `).all(teamId, new Date(Date.now() - duplicateWindowMs).toISOString(), schedule.kind, Number(schedule.timeless), schedule.dateMode,
-    schedule.dateStart, schedule.dateEnd, schedule.dayStartMin, schedule.dayEndMin,
-    schedule.durationMin, schedule.deadlineAt);
-  if (recent.some(meeting => normalizedName(meeting.title) === normalizedName(title)
+    schedule.dayStartMin, schedule.dayEndMin, schedule.durationMin);
+  // A title-only retry generates a new deadline and date from the request time, which may cross midnight.
+  const matchesRequest = ({ creator, deadlineAt, dateStart, dateEnd }) => schedule.autoDeadline
+    ? creator === userId && Math.abs(Date.parse(deadlineAt) - Date.parse(schedule.deadlineAt)) <= duplicateWindowMs
+    : deadlineAt === schedule.deadlineAt && dateStart === schedule.dateStart && dateEnd === schedule.dateEnd;
+  if (recent.some(meeting => matchesRequest(meeting) && normalizedName(meeting.title) === normalizedName(title)
       && participantIds(db, meeting.id).join() === chosen.join()
       && (schedule.dateMode !== 'PICK' || pickedDates(db, meeting.id).join() === schedule.dates.join()))) {
     throw new ApiError(409, 'DUPLICATE_MEETING', '방금 같은 약속을 만들었습니다. 약속 목록을 확인해 주세요.');
@@ -253,7 +257,7 @@ export function createTeamsRouter(db, requireUser) {
     const meeting = withWriteTransaction(db, () => {
       const schedule = meetingSchedule(req.body);
       const chosen = readParticipantIds(req.body.participantIds, teamMembers(db, req.team.id));
-      rejectDuplicateMeeting(db, req.team.id, title, schedule, chosen);
+      rejectDuplicateMeeting(db, req.team.id, req.user.id, title, schedule, chosen);
       const meeting = db.prepare(`
         INSERT INTO meetings (team_id, created_by, title, description, kind, timeless, date_mode,
           date_start, date_end, day_start_min, day_end_min, duration_min, deadline_at)

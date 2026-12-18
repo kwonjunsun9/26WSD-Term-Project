@@ -6,6 +6,7 @@ import { openDb, withWriteTransaction } from './db.js';
 const scryptOptions = { N: 2 ** 15, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
 const hour = 60 * 60 * 1000;
 const inviteCode = 'DEAT26';
+const teamName = '웹서비스설계 팀플';
 
 const users = [
   { username: 'testleader01', displayName: '팀장테스트1', role: 'LEADER' },
@@ -126,10 +127,16 @@ export function seedDb(db, { password } = {}) {
   });
 
   return withWriteTransaction(db, () => {
-    if (db.prepare('SELECT 1 FROM teams WHERE invite_code = ?').get(inviteCode)) return false;
+    // Removed members keep their membership rows even when the invite code rotates.
+    const members = users.filter(user => user.role).map(user => user.username);
+    if (db.prepare('SELECT 1 FROM teams WHERE invite_code = ?').get(inviteCode) || db.prepare(`
+      SELECT team_id FROM team_members JOIN users ON users.id = user_id JOIN teams ON teams.id = team_id
+      WHERE username IN (SELECT value FROM json_each(?)) AND teams.name = ?
+      GROUP BY team_id HAVING count(*) = ? AND max(username = ? AND team_members.role = 'LEADER')
+    `).get(JSON.stringify(members), teamName, members.length, users.find(user => user.role === 'LEADER').username)) return false;
 
     const team = db.prepare('INSERT INTO teams (name, invite_code) VALUES (?, ?) RETURNING id')
-      .get('웹서비스설계 팀플', inviteCode);
+      .get(teamName, inviteCode);
     const userIds = {};
     for (const { username, displayName, role, salt, hash } of accounts) {
       const user = db.prepare(`

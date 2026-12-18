@@ -105,6 +105,18 @@ test('seeding again changes nothing, even with another password', t => {
   assert.deepEqual(snapshot(db), before);
 });
 
+test('seeding after member removal preserves the rotated code and membership', async t => {
+  const { db, login, request, get } = await seededApp(t);
+  const cookie = await login('testleader01');
+  const [team] = (await get('/teams', cookie)).teams;
+  const { members } = await get(`/teams/${team.id}`, cookie);
+  const member = members.find(user => user.role === 'MEMBER');
+  assert.equal((await request(`/teams/${team.id}/members/${member.id}`, { cookie, method: 'DELETE' })).status, 204);
+  const before = snapshot(db);
+  assert.equal(seedDb(db, { password }), false);
+  assert.deepEqual(snapshot(db), before);
+});
+
 test('a missing or invalid password writes nothing', t => {
   const db = openDb(':memory:');
   t.after(() => db.close());

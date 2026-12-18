@@ -19,17 +19,23 @@ function requireActive(db, meetingId) {
 
 // Before the confirmation every participant may propose a menu. Afterwards only attendees may:
 // members who are available in every 30-minute slot of the confirmed time.
-function isAttendee(db, meetingId, userId) {
-  if (!isParticipant(db, meetingId, userId)) return false;
-  const confirmed = db.prepare(`
+function confirmedAttendees(db, meetingId) {
+  const result = db.prepare(`
     SELECT r.start_at AS startAt, m.duration_min AS durationMin
     FROM time_results r JOIN meetings m ON m.id = r.meeting_id WHERE r.meeting_id = ?
   `).get(meetingId);
-  if (!confirmed) return true;
-  const { startAt, durationMin } = confirmed;
-  const hasSlot = db.prepare('SELECT 1 FROM availability WHERE meeting_id = ? AND user_id = ? AND slot_start = ?');
-  return Array.from({ length: durationMin / 30 }, (_, i) => new Date(Date.parse(startAt) + i * slotMs).toISOString())
-    .every((slot) => hasSlot.get(meetingId, userId, slot));
+  if (!result) return null;
+  const slots = result.durationMin / 30;
+  const end = new Date(Date.parse(result.startAt) + slots * slotMs).toISOString();
+  return db.prepare(`
+    SELECT a.user_id FROM availability a JOIN team_members t ON t.team_id = a.team_id AND t.user_id = a.user_id
+    WHERE a.meeting_id = ? AND t.removed_at IS NULL AND a.slot_start >= ? AND a.slot_start < ?
+    GROUP BY a.user_id HAVING count(*) = ? ORDER BY a.user_id
+  `).all(meetingId, result.startAt, end, slots).map(row => row.user_id);
+}
+
+function isAttendee(db, meetingId, userId, attendees = confirmedAttendees(db, meetingId)) {
+  return isParticipant(db, meetingId, userId) && (!attendees || attendees.includes(userId));
 }
 
 function requireAttendee(db, meetingId, userId) {
@@ -58,13 +64,13 @@ function setState(db, meetingId, state) {
   db.prepare('UPDATE meal_decisions SET state = ? WHERE meeting_id = ?').run(state, meetingId);
 }
 
-function listCandidates(db, meetingId) {
+function listCandidates(db, meetingId, attendees = confirmedAttendees(db, meetingId)) {
   return db.prepare(`
     SELECT c.id, c.name, c.submitted_by AS submittedBy, u.display_name AS submittedByName,
       (SELECT count(*) FROM meal_votes v WHERE v.meeting_id = c.meeting_id AND v.candidate_id = c.id) AS votes
     FROM meal_candidates c JOIN users u ON u.id = c.submitted_by
     WHERE c.meeting_id = ? ORDER BY votes DESC, c.id
-  `).all(meetingId);
+  `).all(meetingId).filter(row => !attendees || attendees.includes(row.submittedBy));
 }
 
 function requireCandidate(db, meetingId, candidateId) {
@@ -83,7 +89,8 @@ function readMeal(db, meetingId, userId) {
   return withReadTransaction(db, () => {
     requireActive(db, meetingId);
     const state = mealState(db, meetingId);
-    const candidates = listCandidates(db, meetingId);
+    const attendees = confirmedAttendees(db, meetingId);
+    const candidates = listCandidates(db, meetingId, attendees);
     const vote = db.prepare('SELECT candidate_id FROM meal_votes WHERE meeting_id = ? AND user_id = ?')
       .get(meetingId, userId);
     const skippedUserIds = db.prepare('SELECT user_id FROM meal_skips WHERE meeting_id = ? ORDER BY user_id')
@@ -94,8 +101,11 @@ function readMeal(db, meetingId, userId) {
       WHERE r.meeting_id = ?
     `).get(meetingId);
     return {
-      state, candidates, skippedUserIds, canPropose: isAttendee(db, meetingId, userId),
-      votedCandidateId: vote?.candidate_id ?? null, result: result ?? null,
+      state, candidates, attendeeIds: attendees ?? undefined,
+      skippedUserIds: skippedUserIds.filter(id => !attendees || attendees.includes(id)),
+      canPropose: isAttendee(db, meetingId, userId, attendees),
+      votedCandidateId: candidates.some(candidate => candidate.id === vote?.candidate_id) ? vote.candidate_id : null,
+      result: result ?? null,
     };
   });
 }
@@ -124,7 +134,8 @@ export function createMealRouter(db, requireManager) {
   }
 
   function drawRandom(req, meetingId) {
-    const candidates = db.prepare('SELECT id FROM meal_candidates WHERE meeting_id = ?').all(meetingId);
+    const candidates = listCandidates(db, meetingId);
+    if (!candidates.length) throw new ApiError(409, 'MEAL_CANDIDATES_REQUIRED', '참석자의 메뉴가 없습니다. 다시 접수해 주세요.');
     saveResult(db, meetingId, candidates[randomInt(candidates.length)].id, req.user.id, 'RANDOM');
   }
 
@@ -180,7 +191,7 @@ export function createMealRouter(db, requireManager) {
   }));
 
   router.post('/close', requireManager, write('COLLECTING', (_req, meetingId) => {
-    if (!db.prepare('SELECT 1 FROM meal_candidates WHERE meeting_id = ? LIMIT 1').get(meetingId)) {
+    if (!listCandidates(db, meetingId).length) {
       throw new ApiError(409, 'MEAL_CANDIDATES_REQUIRED', '후보가 한 개 이상 있어야 접수를 마감할 수 있습니다.');
     }
     setState(db, meetingId, 'CLOSED');
@@ -195,7 +206,13 @@ export function createMealRouter(db, requireManager) {
       throw new ApiError(403, 'MEAL_PARTICIPANT_REQUIRED', '약속에 참여하는 팀원만 투표할 수 있습니다.');
     }
     const candidateId = resourceId(req.body?.candidateId);
-    requireCandidate(db, meetingId, candidateId);
+    const validIds = listCandidates(db, meetingId).map(candidate => candidate.id);
+    if (!validIds.includes(candidateId)) {
+      throw new ApiError(404, 'MEAL_CANDIDATE_NOT_FOUND', '이 회의의 메뉴 후보를 찾을 수 없습니다.');
+    }
+    // A vote for a menu that left the list with its absent proposer no longer counts.
+    db.prepare(`DELETE FROM meal_votes WHERE meeting_id = ? AND user_id = ?
+      AND candidate_id NOT IN (SELECT value FROM json_each(?))`).run(meetingId, req.user.id, JSON.stringify(validIds));
     const { changes } = db.prepare(`
       INSERT INTO meal_votes (meeting_id, user_id, candidate_id) VALUES (?, ?, ?)
       ON CONFLICT(meeting_id, user_id) DO NOTHING

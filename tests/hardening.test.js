@@ -176,6 +176,50 @@ describe('2. authentication and authorization', () => {
     assert.equal(count('meal_candidates'), 1);
   });
 
+  test('confirmation excludes absent proposals from the list, closing and drawing', async t => {
+    const { leader, member, path, send } = await fixture(t, { state: 'CLOSED' });
+    const meal = path + '/meal';
+    expect(await send(member, meal + '/candidates', { name: '피자' }), 201);
+    expect(await send(leader, path + '/time/confirm', { startAt: a }), 204);
+    assert.deepEqual(expect(await send(leader, meal), 200).meal.candidates, []);
+    expect(await send(leader, meal + '/close', {}), 409, 'MEAL_CANDIDATES_REQUIRED');
+    expect(await send(leader, meal + '/candidates', { name: '국밥' }), 201);
+    expect(await send(leader, meal + '/close', {}), 204);
+    expect(await send(leader, meal + '/finalize-random', {}), 204);
+    assert.equal(expect(await send(leader, meal), 200).meal.result.name, '국밥');
+  });
+
+  test('a vote for an absent proposal no longer counts and can move to an attendee menu', async t => {
+    const { leader, member, path, send } = await fixture(t, { state: 'CLOSED' });
+    const meal = path + '/meal';
+    const absent = expect(await send(member, meal + '/candidates', { name: '피자' }), 201).candidate.id;
+    const kept = expect(await send(leader, meal + '/candidates', { name: '국밥' }), 201).candidate.id;
+    expect(await send(leader, meal + '/close', {}), 204);
+    expect(await send(leader, meal + '/open-voting', {}), 204);
+    expect(await send(leader, meal + '/votes', { candidateId: absent }), 204);
+    expect(await send(leader, path + '/time/confirm', { startAt: a }), 204);
+    assert.equal(expect(await send(leader, meal), 200).meal.votedCandidateId, null);
+    expect(await send(leader, meal + '/votes', { candidateId: absent }), 404, 'MEAL_CANDIDATE_NOT_FOUND');
+    expect(await send(leader, meal + '/votes', { candidateId: kept }), 204);
+    expect(await send(leader, meal + '/votes', { candidateId: kept }), 409, 'MEAL_ALREADY_VOTED');
+    assert.equal(expect(await send(leader, meal), 200).meal.votedCandidateId, kept);
+  });
+
+  for (const decided of [false, true]) {
+    test(`an absent-only round rejects a draw after confirmation (decided: ${decided})`, async t => {
+      const { leader, member, path, send } = await fixture(t, { state: 'CLOSED' });
+      const meal = path + '/meal';
+      expect(await send(member, meal + '/candidates', { name: '피자' }), 201);
+      expect(await send(leader, meal + '/close', {}), 204);
+      if (decided) expect(await send(leader, meal + '/finalize-random', {}), 204);
+      const before = expect(await send(leader, meal), 200).meal.result;
+      expect(await send(leader, path + '/time/confirm', { startAt: a }), 204);
+      expect(await send(leader, meal + (decided ? '/reroll' : '/finalize-random'), {}), 409, 'MEAL_CANDIDATES_REQUIRED');
+      assert.deepEqual(expect(await send(leader, meal), 200).meal.result, before);
+      expect(await send(leader, meal + '/reopen', {}), 204);
+    });
+  }
+
   test('a member creates a meeting and manages it, and so does the leader', async t => {
     const { leader, member, root, send } = await fixture(t);
     const create = async title => `${root}/${expect(await send(member, root, { ...schedule, title }), 201).meeting.id}`;
@@ -329,6 +373,16 @@ describe('4. duplicate requests', () => {
     const { create } = await fixture(t);
     expect(await create({ title: '가'.repeat(16) }), 201);
     for (const title of [' ', '가'.repeat(17)]) expect(await create({ title }), 400, 'INVALID_INPUT');
+  });
+
+  test('a repeated title-only request has one meeting despite a generated deadline', async t => {
+    const { leader, root, send, meetingCount } = await fixture(t);
+    const before = meetingCount();
+    const create = () => send(leader, root, { title: 'Quick meeting' });
+    expect(await create(), 201);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(await create(), 409, 'DUPLICATE_MEETING');
+    assert.equal(meetingCount(), before + 1);
   });
 
   test('an identical meeting is rejected for 30 seconds only', async t => {

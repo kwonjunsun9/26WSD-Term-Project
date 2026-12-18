@@ -90,7 +90,8 @@ test('버전 1 회의에 식사 결정 행을 하나씩 만들고 재실행해�
 test('팀원마다 메뉴 하나 또는 미제출로 응답하고 마감 뒤에는 응답할 수 없다', async (t) => {
   const { request, leader, member, outsider, otherTeam, meeting, send, post, propose, read } = await fixture(t);
   assert.deepEqual(await read(member), {
-    state: 'COLLECTING', candidates: [], skippedUserIds: [], canPropose: true, votedCandidateId: null, result: null,
+    state: 'COLLECTING', candidates: [], attendeeIds: [leader.id, member.id].sort((a, b) => a - b), skippedUserIds: [],
+    canPropose: true, votedCandidateId: null, result: null,
   });
   assert.equal((await send()).status, 401);
   assert.equal((await send(outsider)).status, 403);
@@ -386,15 +387,14 @@ test('확정 시간 내내 참여하는 팀원만 후보를 내고 비참여 팀
     assert.equal(rejected.body.code, 'MEAL_ATTENDEE_REQUIRED');
     const skipped = await request(`${path}/skip`, { cookie: member.cookie, data: {} });
     assert.equal(skipped.body.code, 'MEAL_ATTENDEE_REQUIRED');
-    // A menu proposed before the confirmation stays in the roulette.
-    const { id: ownId } = db.prepare(
-      "INSERT INTO meal_candidates (meeting_id, submitted_by, name) VALUES (?, ?, '국수') RETURNING id",
-    ).get(meetingId, member.id);
-    assert.deepEqual((await read(member)).candidates.map(({ id, name }) => [id, name]), [[ownId, '국수']]);
+    // An absent member's earlier proposal is stored but excluded from the roulette.
+    db.prepare("INSERT INTO meal_candidates (meeting_id, submitted_by, name) VALUES (?, ?, '국수')")
+      .run(meetingId, member.id);
+    assert.deepEqual((await read(member)).candidates, []);
     assert.equal((await read(member)).canPropose, false);
     assert.equal((await read(leader)).canPropose, true);
 
-    const proposed = [ownId, (await propose(leader, '국밥', path)).id];
+    const proposed = [(await propose(leader, '국밥', path)).id];
     for (const action of ['/close', '/finalize-random']) {
       assert.equal((await request(`${path}${action}`, { cookie: leader.cookie, data: {} })).status, 204);
     }

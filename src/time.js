@@ -57,7 +57,7 @@ export function meetingSchedule(body) {
   if (Object.keys(body).every(key => ['title', 'description'].includes(key))) {
     const date = seoulDate(now + 2 * day);
     return {
-      kind: null, timeless: false, dateMode: 'RANGE', dateStart: date, dateEnd: date,
+      autoDeadline: true, kind: null, timeless: false, dateMode: 'RANGE', dateStart: date, dateEnd: date,
       dayStartMin: 540, dayEndMin: 1080, durationMin: 60, deadlineAt: new Date(now + day).toISOString(),
     };
   }

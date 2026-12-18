@@ -77,9 +77,10 @@ export async function meetingFixture(t, dbPath, suffix = '') {
   const joined = await request('/teams/join', { cookie: member.cookie, data: { inviteCode: team.inviteCode } });
   assert.equal(joined.status, 201);
 
+  let meetingNumber = 0;
   async function createMeeting(account = leader, teamId = team.id) {
     const path = `/teams/${teamId}/meetings`;
-    const response = await request(path, { cookie: account.cookie, data: { title: '주간 회의' } });
+    const response = await request(path, { cookie: account.cookie, data: { title: `주간 회의 ${++meetingNumber}` } });
     assert.equal(response.status, 201);
     const id = response.body.meeting.id;
     return { id, path: `${path}/${id}${suffix}` };

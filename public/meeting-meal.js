@@ -161,7 +161,8 @@ export async function setupMeal(meetingPath, { root, menuFromName, setSelected, 
       } else if (!names.length) {
         const empty = document.createElement('b');
         empty.className = 'empty-proposal';
-        empty.textContent = choosing ? '메뉴를 선택해 주세요' : meal.skippedUserIds.includes(id) ? '메뉴 없음' : '미제출';
+        empty.textContent = meal.attendeeIds && !meal.attendeeIds.includes(id) ? '불참'
+          : choosing ? '메뉴를 선택해 주세요' : meal.skippedUserIds.includes(id) ? '메뉴 없음' : '미제출';
         row.append(empty);
       }
       return row;
@@ -181,6 +182,9 @@ export async function setupMeal(meetingPath, { root, menuFromName, setSelected, 
       const name = document.createElement('strong');
       name.textContent = meal.result.name;
       result.replaceChildren('오늘의 메뉴는 ', name, ' 입니다!');
+      if (canManage && !meal.candidates.length) result.append(' 다시 돌리려면 메뉴를 다시 접수해 주세요.');
+    } else if (!open && !meal.candidates.length) {
+      result.textContent = canManage ? '참석자의 메뉴가 없어요. 다시 접수해 주세요.' : '참석자의 메뉴가 없어요.';
     } else if (!open) {
       result.textContent = '메뉴 접수가 마감됐어요.';
     } else if (editing) {
