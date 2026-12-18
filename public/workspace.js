@@ -336,6 +336,36 @@ function setupRemoveMember(teamPath, refresh) {
   };
 }
 
+// Returns a function that asks before the leader role goes to the given member.
+function setupTransferLeader(teamPath) {
+  const dialog = document.querySelector('#transfer-leader-dialog');
+  const form = dialog.querySelector('#transfer-leader');
+  const submit = form.querySelector('[type="submit"]');
+  let target;
+  form.querySelector('[type="button"]').addEventListener('click', () => dialog.close());
+  bindForm(form, async () => {
+    await api(`${teamPath}/leader`, { userId: target.id });
+    location.reload();
+  });
+  return (member) => {
+    target = member;
+    dialog.querySelector('h2').textContent = `${member.displayName}님에게 팀장을 넘기시겠습니까?`;
+    form.querySelector('.error').hidden = true;
+    submit.disabled = false;
+    dialog.showModal();
+  };
+}
+
+function setupLeaveTeam(teamPath) {
+  const dialog = document.querySelector('#leave-team-dialog');
+  const form = dialog.querySelector('#leave-team');
+  form.querySelector('[type="button"]').addEventListener('click', () => dialog.close());
+  bindForm(form, async () => {
+    await api(`${teamPath}/leave`, undefined, 'POST');
+    location.replace('/teams');
+  });
+}
+
 async function renderTeam(teamId, user) {
   const { team, members, meetings } = await api(`/teams/${teamId}`);
   const path = `/teams/${team.id}`;
@@ -354,10 +384,18 @@ async function renderTeam(teamId, user) {
     showTeam(next.meetings);
   });
 
+  const askTransfer = leads && setupTransferLeader(path);
+
   function memberRow(member) {
     const row = element('li', '',
       element('span', 'member-name', member.displayName + (member.id === user.id ? ' (나)' : '')));
     if (leads && member.role !== 'LEADER') {
+      const transfer = element('button', 'member-transfer', '팀장 위임');
+      transfer.type = 'button';
+      transfer.setAttribute('aria-label', `${member.displayName}님에게 팀장 위임`);
+      transfer.setAttribute('aria-haspopup', 'dialog');
+      transfer.addEventListener('click', () => askTransfer(member));
+      row.append(transfer);
       const remove = element('button', 'member-remove', '내보내기');
       remove.type = 'button';
       remove.setAttribute('aria-label', `${member.displayName}님 내보내기`);
@@ -385,7 +423,11 @@ async function renderTeam(teamId, user) {
 
   setupCreate({ path, teamId: team.id, team, members, role: team.role, userId: user.id, showError });
 
-  if (!leads) return;
+  if (!leads) {
+    for (const action of view.querySelectorAll('[data-member]')) action.hidden = false;
+    setupLeaveTeam(path);
+    return;
+  }
   for (const action of view.querySelectorAll('[data-leader]')) action.hidden = false;
   const editForm = document.querySelector('#edit-team');
   editForm.elements.name.value = team.name;

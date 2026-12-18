@@ -10,9 +10,9 @@ const teamName = '웹서비스설계 팀플';
 
 const users = [
   { username: 'testleader01', displayName: '팀장테스트1', role: 'LEADER' },
-  { username: 'testmember01', displayName: '팀원테스트2', role: 'MEMBER' },
-  { username: 'testmember02', displayName: '팀원테스트3', role: 'MEMBER' },
-  { username: 'testmember03', displayName: '팀원테스트4', role: 'MEMBER' },
+  { username: 'testmember01', displayName: '팀원테스트1', role: 'MEMBER' },
+  { username: 'testmember02', displayName: '팀원테스트2', role: 'MEMBER' },
+  { username: 'testmember03', displayName: '팀원테스트3', role: 'MEMBER' },
   { username: 'testguest01', displayName: '외부인테스트1', role: null },
 ];
 

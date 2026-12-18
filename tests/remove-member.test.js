@@ -154,3 +154,80 @@ test('posts and comments keep the name, and the team can still be deleted', asyn
   assert.deepEqual([body.post.authorName, body.comments[0].authorName], ['팀원', '팀원']);
   assert.equal((await as(leader, teamPath, { method: 'DELETE' })).status, 204);
 });
+
+test('a member leaves on their own, keeps the invite code and may join again', async (t) => {
+  const { db, as, readTeam, create, answer, post, meal, time, confirm, leader, member, outsider, team, teamPath } = await fixture(t);
+  const leave = (user) => as(user, `${teamPath}/leave`, { method: 'POST', data: {} });
+  const [open, confirmed] = [await create(member), await create(leader)];
+  await answer(member, open);
+  await answer(member, confirmed);
+  await confirm(confirmed);
+  await post(member, `${open.path}/meal/candidates`, { name: '국밥' });
+  const created = await post(member, `${teamPath}/posts`, { title: '회의록', body: '내용' });
+  await post(member, `${teamPath}/posts/${created.post.id}/comments`, { body: '댓글' });
+
+  assert.equal((await leave(outsider)).body.code, 'TEAM_FORBIDDEN');
+  const refused = await leave(leader);
+  assert.deepEqual([refused.status, refused.body.code], [409, 'LEADER_CANNOT_LEAVE']);
+  assert.equal((await leave(member)).status, 204);
+
+  assert.equal((await as(member, teamPath)).body.code, 'TEAM_FORBIDDEN');
+  assert.equal((await leave(member)).status, 403);
+  const after = await readTeam();
+  assert.deepEqual(after.members.map(({ id }) => id), [leader.id]);
+  assert.equal(after.team.inviteCode, team.inviteCode);
+  assert.equal((await time(open)).responseCount, 0);
+  assert.deepEqual((await meal(open)).candidates, []);
+  assert.deepEqual((await time(confirmed)).result.userIds, []);
+  const { body } = await as(leader, `${teamPath}/posts/${created.post.id}`);
+  assert.deepEqual([body.post.authorName, body.comments[0].authorName], ['팀원', '팀원']);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM meetings WHERE id = ?').get(open.id).n, 1);
+
+  const joined = await as(member, '/teams/join', { data: { inviteCode: team.inviteCode } });
+  assert.deepEqual([joined.status, joined.body.team.role], [201, 'MEMBER']);
+  assert.equal((await readTeam()).team.memberCount, 2);
+  assert.deepEqual((await time(confirmed)).result.userIds, [member.id]);
+});
+
+test('the leader hands the role to a member, who then leads alone', async (t) => {
+  const { db, as, remove, readTeam, leader, member, outsider, team, teamPath } = await fixture(t);
+  const transfer = (user, userId) => as(user, `${teamPath}/leader`, { data: { userId } });
+  const refused = async (user, userId, status, code) => {
+    const response = await transfer(user, userId);
+    assert.deepEqual([response.status, response.body.code], [status, code]);
+  };
+  await refused(member, member.id, 403, 'LEADER_REQUIRED');
+  await refused(outsider, outsider.id, 403, 'TEAM_FORBIDDEN');
+  await refused(leader, leader.id, 409, 'ALREADY_LEADER');
+  await refused(leader, outsider.id, 404, 'MEMBER_NOT_FOUND');
+  await refused(leader, 'x', 400, 'INVALID_INPUT');
+  await refused(leader, undefined, 400, 'INVALID_INPUT');
+
+  assert.equal((await transfer(leader, member.id)).status, 204);
+  const roles = Object.fromEntries((await readTeam()).members.map(({ id, role }) => [id, role]));
+  assert.deepEqual(roles, { [leader.id]: 'MEMBER', [member.id]: 'LEADER' });
+  assert.equal((await as(member, teamPath)).body.team.role, 'LEADER');
+  assert.equal((await transfer(leader, member.id)).body.code, 'LEADER_REQUIRED');
+  assert.equal((await remove(leader, member)).body.code, 'LEADER_REQUIRED');
+  assert.equal((await as(member, teamPath, { method: 'PATCH', data: { name: '새 이름' } })).status, 204);
+  assert.equal((await as(member, `${teamPath}/leave`, { method: 'POST', data: {} })).body.code, 'LEADER_CANNOT_LEAVE');
+  assert.equal((await as(leader, `${teamPath}/leave`, { method: 'POST', data: {} })).status, 204);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM team_members WHERE team_id = ? AND role = 'LEADER'").get(team.id).n, 1);
+});
+
+test('a member removed meanwhile cannot become leader, and the old leader stays', async (t) => {
+  const { db, as, remove, readTeam, leader, member, teamPath } = await fixture(t);
+  await remove(leader);
+  const response = await as(leader, `${teamPath}/leader`, { data: { userId: member.id } });
+  assert.deepEqual([response.status, response.body.code], [404, 'MEMBER_NOT_FOUND']);
+  assert.equal((await readTeam()).team.role, 'LEADER');
+
+  // A failure after the demotion rolls the whole transfer back.
+  db.exec(`CREATE TRIGGER fail_promotion BEFORE UPDATE OF role ON team_members WHEN NEW.role = 'LEADER'
+    BEGIN SELECT RAISE(ABORT, 'test'); END`);
+  const joined = await as(member, '/teams/join', { data: { inviteCode: (await readTeam()).team.inviteCode } });
+  assert.equal(joined.status, 201);
+  assert.equal((await as(leader, `${teamPath}/leader`, { data: { userId: member.id } })).status, 500);
+  const roles = Object.fromEntries((await readTeam()).members.map(({ id, role }) => [id, role]));
+  assert.deepEqual(roles, { [leader.id]: 'LEADER', [member.id]: 'MEMBER' });
+});

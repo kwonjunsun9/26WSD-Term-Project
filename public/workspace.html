@@ -129,6 +129,7 @@
         <a class="back-link" href="/teams">‹ 내 팀</a>
         <div class="head-tools">
           <button type="button" class="secondary danger" data-leader data-open-dialog="delete-team-dialog" aria-haspopup="dialog" hidden>팀 삭제</button>
+          <button type="button" class="secondary danger" data-member data-open-dialog="leave-team-dialog" aria-haspopup="dialog" hidden>팀 나가기</button>
           <button type="button" class="secondary" data-open-dialog="invite-dialog" aria-haspopup="dialog">초대 코드</button>
         </div>
         <div>
@@ -171,6 +172,34 @@
       </div>
       <form id="remove-member" aria-labelledby="remove-member-heading">
         <p>바로 이 팀을 볼 수 없게 됩니다.<br>작성한 글과 만든 약속은 남습니다.<br>초대 코드는 새 코드로 바뀝니다.</p>
+        <p class="error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="submit" class="danger">예</button>
+          <button type="button" class="secondary">아니오</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="transfer-leader-dialog" aria-labelledby="transfer-leader-heading">
+      <div class="dialog-title-row">
+        <h2 id="transfer-leader-heading"></h2>
+        <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
+      </div>
+      <form id="transfer-leader" aria-labelledby="transfer-leader-heading">
+        <p>팀장 권한이 바로 넘어가고, 본인은 일반 팀원이 됩니다.</p>
+        <p class="error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="submit">예</button>
+          <button type="button" class="secondary">아니오</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="leave-team-dialog" aria-labelledby="leave-team-heading">
+      <div class="dialog-title-row">
+        <h2 id="leave-team-heading">팀을 나가시겠습니까?</h2>
+        <form method="dialog"><button class="dialog-x" aria-label="닫기">×</button></form>
+      </div>
+      <form id="leave-team" aria-labelledby="leave-team-heading">
+        <p>바로 이 팀을 볼 수 없게 됩니다.<br>작성한 글과 만든 약속은 남습니다.</p>
         <p class="error" role="alert" hidden></p>
         <div class="dialog-actions">
           <button type="submit" class="danger">예</button>

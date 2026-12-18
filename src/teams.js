@@ -94,13 +94,14 @@ function withNewInviteCode(save) {
   throw new ApiError(503, 'INVITE_CODE_UNAVAILABLE', '초대 코드를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.');
 }
 
+function memberRole(db, teamId, userId) {
+  return db.prepare('SELECT role FROM team_members WHERE team_id = ? AND user_id = ? AND removed_at IS NULL')
+    .get(teamId, userId)?.role;
+}
+
 // Ends the membership. Posts, meetings and decided results stay. Answers to open meetings are deleted,
 // so that they do not come back when the member joins again.
-function removeMember(db, teamId, userId) {
-  const member = db.prepare('SELECT role FROM team_members WHERE team_id = ? AND user_id = ? AND removed_at IS NULL')
-    .get(teamId, userId);
-  if (!member) throw new ApiError(404, 'MEMBER_NOT_FOUND', '이미 팀에 없는 팀원입니다.');
-  if (member.role === 'LEADER') throw new ApiError(409, 'LEADER_NOT_REMOVABLE', '팀장은 내보낼 수 없습니다.');
+function endMembership(db, teamId, userId) {
   db.prepare('UPDATE team_members SET removed_at = ? WHERE team_id = ? AND user_id = ?')
     .run(new Date().toISOString(), teamId, userId);
   for (const table of ['availability', 'time_responses']) {
@@ -114,6 +115,13 @@ function removeMember(db, teamId, userId) {
   db.prepare(`DELETE FROM meal_candidates WHERE submitted_by = ? AND ${meetingsIn}`).run(userId, teamId, 'COLLECTING');
   db.prepare(`DELETE FROM meal_skips WHERE user_id = ? AND ${meetingsIn}`).run(userId, teamId, 'COLLECTING');
   db.prepare(`DELETE FROM meal_votes WHERE user_id = ? AND ${meetingsIn}`).run(userId, teamId, 'VOTING');
+}
+
+function removeMember(db, teamId, userId) {
+  const role = memberRole(db, teamId, userId);
+  if (!role) throw new ApiError(404, 'MEMBER_NOT_FOUND', '이미 팀에 없는 팀원입니다.');
+  if (role === 'LEADER') throw new ApiError(409, 'LEADER_NOT_REMOVABLE', '팀장은 내보낼 수 없습니다.');
+  endMembership(db, teamId, userId);
   // The removed member knows the old code.
   withNewInviteCode(code => db.prepare('UPDATE OR IGNORE teams SET invite_code = :code WHERE id = :teamId AND invite_code <> :code')
     .run({ code, teamId }).changes);
@@ -248,6 +256,37 @@ export function createTeamsRouter(db, requireUser) {
 
   router.delete('/:teamId/members/:userId', requireLeader('팀장만 팀원을 내보낼 수 있습니다.'), (req, res) => {
     withWriteTransaction(db, () => removeMember(db, req.team.id, resourceId(req.params.userId)));
+    res.status(204).end();
+  });
+
+  // The invite code stays: the member left on their own and may be invited again.
+  router.post('/:teamId/leave', (req, res) => {
+    withWriteTransaction(db, () => {
+      const role = memberRole(db, req.team.id, req.user.id);
+      if (!role) throw new ApiError(403, 'TEAM_FORBIDDEN', '이 팀에 소속된 사용자만 접근할 수 있습니다.');
+      if (role === 'LEADER') {
+        throw new ApiError(409, 'LEADER_CANNOT_LEAVE', '팀장은 팀을 나갈 수 없습니다. 팀장을 넘기거나 팀을 삭제해 주세요.');
+      }
+      endMembership(db, req.team.id, req.user.id);
+    });
+    res.status(204).end();
+  });
+
+  router.post('/:teamId/leader', requireLeader('팀장만 팀장을 넘길 수 있습니다.'), readJson, (req, res) => {
+    const userId = resourceId(req.body?.userId);
+    withWriteTransaction(db, () => {
+      if (memberRole(db, req.team.id, req.user.id) !== 'LEADER') {
+        throw new ApiError(403, 'LEADER_REQUIRED', '팀장만 팀장을 넘길 수 있습니다.');
+      }
+      if (userId === req.user.id) throw new ApiError(409, 'ALREADY_LEADER', '이미 팀장입니다.');
+      if (!memberRole(db, req.team.id, userId)) {
+        throw new ApiError(404, 'MEMBER_NOT_FOUND', '팀에 있는 팀원에게만 팀장을 넘길 수 있습니다.');
+      }
+      // Demoted first, so that the team never has two leaders.
+      const setRole = db.prepare('UPDATE team_members SET role = ? WHERE team_id = ? AND user_id = ?');
+      setRole.run('MEMBER', req.team.id, req.user.id);
+      setRole.run('LEADER', req.team.id, userId);
+    });
     res.status(204).end();
   });
 

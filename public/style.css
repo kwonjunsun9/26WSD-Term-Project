@@ -686,12 +686,12 @@
 
 /* Wider than the member list below it, so that the two do not look like one popup. */
 @media (min-width: 681px) {
-  #remove-member-dialog {
+  :is(#remove-member-dialog, #transfer-leader-dialog) {
     width: 500px;
   }
 }
 
-.member-list .member-remove {
+.member-list :is(.member-remove, .member-transfer) {
   flex: none;
   min-height: 48px;
   padding: 0;
@@ -705,7 +705,11 @@
   white-space: nowrap;
 }
 
-.member-list .member-remove:hover {
+.member-list .member-transfer {
+  color: var(--ink);
+}
+
+.member-list :is(.member-remove, .member-transfer):hover {
   text-decoration-thickness: 2px;
   opacity: 1;
 }
